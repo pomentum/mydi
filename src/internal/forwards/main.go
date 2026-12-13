@@ -1,7 +1,8 @@
 // Command forwards writes mydi.go at the module's root: every name src exports, forwarded, so programs import github.com/pomentum/mydi
 // while the code lives in src/ (ADR-0001 part A). Types are aliases, constants and variables the same values (a settings struct by its
-// address, so a program's change reaches src), functions call src's with the same signature, each with src's documentation. Run from the
-// module's root: go run ./src/internal/forwards
+// address, so a program's change reaches src), functions call src's with the same signature, each with src's documentation. A name whose
+// declaration carries the directive //mydi:unforwarded is left out: exported for the tests, not part of the API (ADR-0010 part A). Run
+// from the module's root: go run ./src/internal/forwards
 package main
 
 import (
@@ -100,7 +101,7 @@ func declsOf(fset *token.FileSet, d ast.Decl, imports map[string]string) []decl 
 	var out []decl
 	switch d := d.(type) {
 	case *ast.FuncDecl:
-		if d.Recv != nil || !d.Name.IsExported() {
+		if d.Recv != nil || !d.Name.IsExported() || unforwarded(d.Doc) {
 			return nil
 		}
 		used := map[string]string{}
@@ -117,11 +118,14 @@ func declsOf(fset *token.FileSet, d ast.Decl, imports map[string]string) []decl 
 		out = append(out, decl{name: d.Name.Name, kind: "func", doc: docOf(d.Doc),
 			text: fmt.Sprintf("func %s(%s)%s { %s }", d.Name.Name, params, results, body), imports: used})
 	case *ast.GenDecl:
+		if unforwarded(d.Doc) {
+			return nil
+		}
 		for i, s := range d.Specs {
 			doc := d.Doc
 			switch s := s.(type) {
 			case *ast.TypeSpec:
-				if !s.Name.IsExported() {
+				if !s.Name.IsExported() || unforwarded(s.Doc) {
 					continue
 				}
 				if s.Doc != nil {
@@ -129,6 +133,9 @@ func declsOf(fset *token.FileSet, d ast.Decl, imports map[string]string) []decl 
 				}
 				out = append(out, decl{name: s.Name.Name, kind: "type", doc: docOf(doc), text: fmt.Sprintf("type %s = src.%s", s.Name.Name, s.Name.Name)})
 			case *ast.ValueSpec:
+				if unforwarded(s.Doc, s.Comment) {
+					continue
+				}
 				// in a group, a spec's own comment, or its line's; the group's comment heads the first
 				if len(d.Specs) > 1 {
 					switch {
@@ -163,6 +170,22 @@ func declsOf(fset *token.FileSet, d ast.Decl, imports map[string]string) []decl 
 		}
 	}
 	return out
+}
+
+// unforwarded says whether a declaration's comments carry the directive //mydi:unforwarded, a line of its own: a name src exports for
+// the tests that the root leaves out of the API.
+func unforwarded(groups ...*ast.CommentGroup) bool {
+	for _, g := range groups {
+		if g == nil {
+			continue
+		}
+		for _, c := range g.List {
+			if strings.TrimSpace(c.Text) == "//mydi:unforwarded" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // fieldsText prints a parameter list with every parameter named, so the call can pass them on.

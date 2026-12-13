@@ -22,19 +22,6 @@ const DriftOn = src.DriftOn
 // interval, past which the source drifts off the line on one side (a ramp the line's own fit lags), and half of it where that ends.
 const DriftPulses = src.DriftPulses
 
-// What the echo test says of one input pulse.
-// not the hub's own: no pulse of the hub's it could echo, or every delay it could echo at refused
-const EchoNone = src.EchoNone
-
-// too few pulses yet at some delay to say, and those there are look like an echo
-const EchoSuspect = src.EchoSuspect
-
-// it pairs with a pulse the hub wrote, and there is no evidence yet either way
-const EchoUnknown = src.EchoUnknown
-
-// the hub's own, at the delay established
-const EchoYes = src.EchoYes
-
 // The follower's states.
 const FollowAcquiring = src.FollowAcquiring
 
@@ -71,11 +58,6 @@ var DefaultEcho = src.DefaultEcho
 
 // DefaultFollow is part G's provisional constants.
 var DefaultFollow = src.DefaultFollow
-
-// DefaultLander stands down when more than 2 of the last 96 writes (a bar of pulses) landed late, for 192 writes (2 bars), doubling up
-// to 1,536 (16 bars): a try that fails costs at most three late writes, so it tries often, and a machine gone quiet has its landing back
-// within seconds (a stand-down of 8 bars doubling to 64 outlasted 30 quiet seconds after 30 loaded ones, 2026-11-16).
-var DefaultLander = src.DefaultLander
 
 // DefaultLoopback is twenty beats at 120 BPM, the callback held for 100 ms (about five pulses) every 24 pulses.
 var DefaultLoopback = src.DefaultLoopback
@@ -119,9 +101,6 @@ type DeviceChange = src.DeviceChange
 // Driver is the machine's MIDI: its ports, opened by id.
 type Driver = src.Driver
 
-// Echo tells the hub's own clock coming back from a real master.
-type Echo = src.Echo
-
 // EchoConfig holds the echo test's constants (part G: set by the soft-thru and DIN-chain cases).
 type EchoConfig = src.EchoConfig
 
@@ -155,14 +134,6 @@ type Hub = src.Hub
 
 // Input is a port open for reading; what it reads goes to the function it was opened with.
 type Input = src.Input
-
-// Lander decides, write by write, whether a port's writer lands its timed writes on their time (ADR-0008): it lands while it does so
-// cleanly, and stands down while it is taken off mid-wait, which costs more than the landing saves.
-type Lander = src.Lander
-
-// LanderConfig is ADR-0008 part B's constants: how many of a writer's last Window landed writes may be late before it stands down, and
-// for how many writes it stands down, doubled for a stand-down that comes within Window writes of the last one's end, up to MaxDown.
-type LanderConfig = src.LanderConfig
 
 // LoopCount is a loop whose count differed: the pulses sent and read, those sent that never came back, and those back that no pulse
 // sent explains (a device's own).
@@ -215,12 +186,6 @@ type RemakeConfig = src.RemakeConfig
 // RemakeCounts are what the re-made clock counted (part D's list).
 type RemakeCounts = src.RemakeCounts
 
-// Remaker re-makes one source's clock for the ports that follow it.
-type Remaker = src.Remaker
-
-// Send is a message to send to the followed ports, and when.
-type Send = src.Send
-
 // Settled is a following's phase and spacing from the second beat after Start on.
 type Settled = src.Settled
 
@@ -267,10 +232,6 @@ func CardID(card string) string { return src.CardID(card) }
 // the system's) or one that does not read.
 func Decode(m []byte) (Event, bool) { return src.Decode(m) }
 
-// Dither is the fallback signature (part A): a deliberate offset for the hub's i-th written pulse, within ±amplitude, from a fixed
-// pseudo-random sequence, so the hub's own output carries a pattern an echo cannot lose in a millisecond's rounding.
-func Dither(i uint64, amplitude time.Duration) int64 { return src.Dither(i, amplitude) }
-
 // Encode writes an event as the bytes of its MIDI message, every field checked.
 func Encode(e Event) ([]byte, error) { return src.Encode(e) }
 
@@ -301,9 +262,6 @@ func MeasureOf(pulses []int64, bpm float64, timing Timing) ClockMeasure {
 	return src.MeasureOf(pulses, bpm, timing)
 }
 
-// NewEcho is an echo test with these constants.
-func NewEcho(c EchoConfig) *Echo { return src.NewEcho(c) }
-
 // NewFollower is a follower with these constants, acquiring.
 func NewFollower(c FollowConfig) *Follower { return src.NewFollower(c) }
 
@@ -311,12 +269,6 @@ func NewFollower(c FollowConfig) *Follower { return src.NewFollower(c) }
 func NewHub(driver Driver, allowed func(id string) bool, listen func(Received), log func(string, ...any)) *Hub {
 	return src.NewHub(driver, allowed, listen, log)
 }
-
-// NewLander is a lander that lands, its window empty.
-func NewLander(c LanderConfig) *Lander { return src.NewLander(c) }
-
-// NewRemaker re-makes the clock of the source this follower follows.
-func NewRemaker(f *Follower, c RemakeConfig) *Remaker { return src.NewRemaker(f, c) }
 
 // Now is the timeline the time thread keeps, in nanoseconds.
 func Now() int64 { return src.Now() }

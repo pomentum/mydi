@@ -30,19 +30,23 @@ src/                    the library's code (package src)
   internal/forwards/    the generator of mydi.go
 tests/                  every test, black-box (package mydi_test); tests/testdata/ holds recorded devices
 cmd/mydi/               the measuring tool (ADR-0001 part E)
-docs/guides/            how it works (drawn), how to use and measure it
-docs/adrs/              the decisions, numbered from 0000; template.md
+docs/guide/             how it works (drawn), how to use and measure it
+docs/adrs/              the decisions, ADR-0000.md onwards; template.md
 docs/trials/            the uses mydi sets out to cover, TST-0001 onwards
-docs/reports/           the measurements and research behind the decisions
+docs/research/          the measurements and research behind the decisions, RES-0001.md onwards
+.github/                CI and the release (workflows/), the issue forms, the pull request template
+LICENSE, LICENSES/, REUSE.toml  the licence, Apache-2.0, stated per path (the REUSE specification)
 ```
 
 ## Commands
 
-Go 1.27.1, the version `go.mod` names. With another Go on the machine, run everything in the pinned image, from the repository's root:
+`go.mod` names Go 1.27.1, the least version mydi builds with; the tests, CI and the release use Go 1.27.5, its newest patch, which
+fixes the standard library's known vulnerabilities that `govulncheck` finds in 1.27.1. With another Go on the machine, run everything
+in the pinned image, from the repository's root:
 
 ```sh
 MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -w /src -e CGO_ENABLED=0 \
-  golang:1.27.1-bookworm@sha256:8d48e12ec56735e9358640898b9d9b9fcca110612ed8a5567438c0a1baa24e66 \
+  golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f \
   sh -c 'gofmt -l . && go vet ./... && GOOS=windows go vet ./... && go test ./...'
 ```
 
@@ -50,6 +54,18 @@ That is what CI runs (`.github/workflows/ci.yml`), the tests with coverage: each
 file's share, and its artifact `coverage` holds the whole report line by line (`coverage/index.html`). The Windows files count as
 not covered there, since their tests run on Windows. It also builds `cmd/mydi` for Linux, Windows and arm64, and the Windows test
 binary. `MSYS_NO_PATHCONV=1` is for Git Bash on Windows; elsewhere it does nothing.
+
+CI runs on every push and pull request, in four jobs: `go` (the above; the check `main`'s protection requires), `vulnerabilities`
+(`govulncheck`, pinned, for Linux and Windows), `secrets` (`gitleaks`, its archive checked against a digest, over the files and the
+history) and, for a pull request or a push to `main`, `commits` (each commit's subject and trailers against the rules under Git below;
+merges keep git's own subject).
+
+A tag `vX.Y.Z` pushed on `main`, or a release candidate `vX.Y.Z-rc.N`, runs the release (`.github/workflows/release.yml`). It refuses a
+tag that is not one, a commit not on `main`, a commit whose `go`, `vulnerabilities` or `secrets` did not pass, and a version with no
+dated section in `CHANGELOG.md`; then it makes the GitHub release with that section as its notes, `cmd/mydi` for Linux (amd64, arm64)
+and Windows (amd64), their SHA-256 sums (`SHA256SUMS`) and the coverage report, all built in the pinned image, and waits until the
+module proxy serves the version. A release candidate is a prerelease, its section `## vX.Y.Z-rc.N (date)`; a version is the latest
+release.
 
 ### The tests that need Windows
 
@@ -78,7 +94,7 @@ MYDI_TIMING=1 MYDI_TIMING_LOAD=4 MYDI_TIMING_MBPS=200 ../bin/mydi.test.exe -test
 MYDI_FOLLOW_SEEDS=200 go test -run "TestTheFollower|TestARamp|TestAJump|TestDropouts" ./tests
 ```
 
-`cmd/mydi` measures a machine end to end; [the measuring guide](docs/guides/measuring.md) explains its reports.
+`cmd/mydi` measures a machine end to end; [the measuring guide](docs/guide/measuring.md) explains its reports.
 
 ## Rules
 
@@ -87,6 +103,8 @@ MYDI_FOLLOW_SEEDS=200 go test -run "TestTheFollower|TestARamp|TestAJump|TestDrop
 - **The code is in `src/`, the API at the root.** Programs import `github.com/pomentum/mydi`; `mydi.go` forwards every name `src/`
   exports and is generated: after adding, renaming or removing an exported name, run `go generate` at the root and commit `mydi.go`
   (CI and `TestTheRootForwardsEveryNameSrcExports` refuse it out of step). Methods come with their types, so a new method needs nothing.
+  A name `src/` exports for the tests alone, not for programs, carries the directive `//mydi:unforwarded` as the last line of its doc
+  comment, and `mydi.go` leaves it out: the API, and what `v1` promises, is the root's names only ([ADR-0010](docs/adrs/ADR-0010.md)).
 - **The API is what a MIDI program needs.** Who may use a port, who owns what is sent and where input goes are the caller's
   (`NewHub`'s arguments); the library decides none of them (ADR-0001 part C). An exported name is documented; a change to one is a
   change of version (`v0.x` while it settles: a minor for a break, a patch otherwise).
@@ -94,12 +112,13 @@ MYDI_FOLLOW_SEEDS=200 go test -run "TestTheFollower|TestARamp|TestAJump|TestDrop
   Nothing on its path allocates per pulse or reads the wall clock (ADR-0003 parts A and B).
 - **Stalls are counted, not hidden** (ADR-0003 part D): a new way a write can be late adds its count to `Timing`.
 - **A note started is a note ended**: anything that drops writes keeps note offs and All Notes Off (ADR-0006 part C).
-- **Tests are black-box** (`package mydi_test`), live in `tests/` (the examples alone beside the package), reach the library only through what it exports, and wait for conditions, never fixed
+- **Tests are black-box** (`package mydi_test`), live in `tests/` (the examples alone beside the package), reach the library only through what it exports (the root's names, and `mydi/src`'s for
+  those marked `//mydi:unforwarded`), and wait for conditions, never fixed
   sleeps, except before a check that something did not happen. A test that needs a device plays a recording (`tests/testdata/`) or a
   virtual port, never the machine's own ports.
 - **Decisions first.** A change to how time is kept, how ports are written or how a clock is followed gets an ADR (from
-  `docs/adrs/template.md`, the next number) before the code, with its evidence; a measurement goes in `docs/reports/` with its evidence
-  label ([ADR-0000](docs/adrs/0000-record-architecture-decisions.md)).
+  `docs/adrs/template.md`, named `ADR-NNNN.md` by the next number) before the code, with its evidence; a measurement goes in
+  `docs/research/` as `RES-NNNN.md`, with its evidence label ([ADR-0000](docs/adrs/ADR-0000.md)).
 - **Docs with the change**: the README and the guides when the API or a command changes; this file when the layout, commands or rules
   do; `doc.go` for what pkg.go.dev shows.
 - **Nothing private.** No names of a machine, its devices' owners, paths of a person's machine, or credentials, in code, tests,
@@ -113,5 +132,4 @@ MYDI_FOLLOW_SEEDS=200 go test -run "TestTheFollower|TestARamp|TestAJump|TestDrop
 - Commits are the owner's. No AI co-author line or attribution in a message or trailer.
 - Never rebase; merge. Topic branches are `wip/<topic>`, merged into `main`.
 - No push, tag or release without the owner's approval. A release is a tag `vX.Y.Z` on `main`, its entry in `CHANGELOG.md` dated in the
-  same change; the Go module proxy and pkg.go.dev take
-  it from there.
+  same change; the release workflow makes the GitHub release from it, and the Go module proxy and pkg.go.dev take it from there.

@@ -2,12 +2,13 @@
 
 ## Supported versions
 
-mydi is at `v0`. Fixes go into the newest release only; update to it to receive them.
+Fixes go into the newest `v1` release only; `v1` keeps its API ([ADR-0010](docs/adrs/ADR-0010.md)), so updating to it
+breaks nothing.
 
 | Version | Supported |
 |---|---|
-| The newest `v0.x.y` | Yes |
-| Any older one | No |
+| The newest `v1.x.y` | Yes |
+| Any `v0` release, or an older `v1` | No |
 
 ## Reporting a vulnerability
 

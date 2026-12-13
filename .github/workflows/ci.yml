@@ -1,18 +1,26 @@
+# mydi CI: the checks DEVELOPMENT.md names, on every push and pull request. The Go image is pinned by tag and digest, the actions by
+# their commit with the release named beside it, gitleaks by its archive's digest and govulncheck by its version; move them on purpose.
+# The job go is the check main's protection requires; the release (release.yml) asks that go and vulnerabilities passed on its commit.
 name: ci
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# a push that follows another on the same branch or pull request makes the first run useless: it stops, except on main, where every run is kept
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   go:
     runs-on: ubuntu-24.04
-    # the Go the module pins, by tag and digest
-    container: golang:1.27.1-bookworm@sha256:8d48e12ec56735e9358640898b9d9b9fcca110612ed8a5567438c0a1baa24e66
+    timeout-minutes: 20
+    # the Go CI builds with, by tag and digest: go.mod's 1.27.1 is the least version; this is its newest patch, which govulncheck passes
+    container: golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f
     env:
       CGO_ENABLED: "0"
       # the checkout belongs to another user inside the container, which git refuses to read for the build's stamp
@@ -20,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # mydi.go forwards every name src/ exports but those marked //mydi:unforwarded (ADR-0010 part A)
       - name: Forwards
         run: |
           git config --global --add safe.directory "$PWD"
@@ -34,7 +43,7 @@ jobs:
       - name: Tests, with coverage
         run: |
           mkdir -p coverage
-          go test -coverpkg=github.com/pomentum/mydi,github.com/pomentum/mydi/src -coverprofile=coverage/cover.out ./...
+          go test -count=1 -coverpkg=github.com/pomentum/mydi,github.com/pomentum/mydi/src -coverprofile=coverage/cover.out ./...
 
       - name: Coverage report
         if: always()
@@ -61,11 +70,83 @@ jobs:
         with:
           name: coverage
           path: coverage/
+          retention-days: 90
           if-no-files-found: ignore
 
+      # the measuring tool for each system a release offers it on, and the Windows test binary (DEVELOPMENT.md, the tests that need Windows)
       - name: Builds
         run: |
           go build -trimpath -o /tmp/mydi ./cmd/mydi
           GOOS=windows go build -trimpath -o /tmp/mydi.exe ./cmd/mydi
           GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/mydi-arm64 ./cmd/mydi
           GOOS=windows go test -c -o /tmp/mydi.test.exe ./tests
+
+  # govulncheck, Go's own scanner, against the Go vulnerability database: golang.org/x/sys, and the standard library of the pinned Go
+  vulnerabilities:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f
+    env:
+      CGO_ENABLED: "0"
+      GOFLAGS: -buildvcs=false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Scan for known vulnerabilities
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          "$(go env GOPATH)/bin/govulncheck" ./...
+          GOOS=windows "$(go env GOPATH)/bin/govulncheck" ./...
+
+  # nothing private (DEVELOPMENT.md): no credential in the files or in the commits a push or pull request brings
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # gitleaks: the release's own archive, checked against its digest before use
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+
+      - name: Scan the files and the history
+        run: |
+          "$RUNNER_TEMP/bin/gitleaks" dir . --no-banner --redact
+          "$RUNNER_TEMP/bin/gitleaks" git . --no-banner --redact
+
+  # the commits of a pull request, and those pushed to main, follow DEVELOPMENT.md's git rules: a conventional, lower-case subject of the
+  # listed types, and no AI co-author or attribution. Merges are the owner's way in (never rebase) and keep git's own subject. The first
+  # push of a branch has no commit before it (all zeros): its commits not yet on main are read.
+  commits:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Commits
+        env:
+          RANGE: >-
+            ${{ github.event_name == 'pull_request' && format('origin/{0}..HEAD', github.base_ref)
+            || github.event.before == '0000000000000000000000000000000000000000' && format('origin/main..{0}', github.sha)
+            || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          bad=0
+          for c in $(git rev-list --no-merges "$RANGE"); do
+            subject=$(git log -1 --format=%s "$c")
+            if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|test|perf|refactor|ci|chore)(\([a-z0-9][a-z0-9-]*\))?!?: [^A-Z]'; then
+              echo "::error::$c: the subject is not a lower-case conventional commit of the listed types: $subject"; bad=1
+            fi
+            if git log -1 --format=%B "$c" | grep -Eiq '^co-authored-by:.*(claude|anthropic|copilot|openai|chatgpt|gemini|noreply@anthropic)|generated (with|by) .*(claude|copilot|chatgpt|gemini|ai\b)'; then
+              echo "::error::$c: an AI co-author or attribution line: commits are the owner's"; bad=1
+            fi
+          done
+          exit $bad

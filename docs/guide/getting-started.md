@@ -53,7 +53,7 @@ hub.Clock("synth", 96, true)    // a new tempo, on the same grid
 hub.Clock("synth", 0, false)    // Stop
 ```
 
-The clock is made by the hub's time thread on a grid that does not drift ([ADR-0003](../adrs/0003-one-time-thread.md)).
+The clock is made by the hub's time thread on a grid that does not drift ([ADR-0003](../adrs/ADR-0003.md)).
 `hub.Timing()` says how well it kept time: pulses late by more than 1 and 5 ms, the longest gap, each port's writer's counts.
 
 ## Following a device's clock
@@ -66,7 +66,7 @@ The port `synth` stops its own clock and sends on the clock that comes into `dru
 `listen` hears what happens as events of type `clock`: `start`, `stop`, `continue`, `position`, `tempo`, `lost`, `back`, `count`, and
 `bar` or `beat` when asked. Set `LoopGuard` where the hub's own clock can come back into the source (a soft thru, a chain closed round).
 `hub.Clock(port, ...)` takes the port back to its own clock; `hub.Follows()` reports each following. The follower itself
-(`mydi.Follower`) is plain code, usable on any pulse times ([ADR-0004](../adrs/0004-following-a-devices-clock.md)).
+(`mydi.Follower`) is plain code, usable on any pulse times ([ADR-0004](../adrs/ADR-0004.md)).
 
 ## Virtual ports
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 const ms = int64(time.Millisecond)
@@ -42,9 +43,9 @@ func pulses(times []int64) []heard {
 
 // play plays the source into the re-maker, asking it what is due every millisecond but in the stalls (the output's own, as the hub's
 // stalls 35-38 ms with notes, ADR-0003), and answers what it sent, in order.
-func play(r *mydi.Remaker, song []heard, end int64, stalled func(int64) bool) []mydi.Send {
+func play(r *src.Remaker, song []heard, end int64, stalled func(int64) bool) []src.Send {
 	sort.SliceStable(song, func(i, j int) bool { return song[i].at < song[j].at })
-	var out []mydi.Send
+	var out []src.Send
 	next := 0
 	for t := song[0].at; t <= end; t += ms {
 		for ; next < len(song) && song[next].at <= t; next++ {
@@ -59,7 +60,7 @@ func play(r *mydi.Remaker, song []heard, end int64, stalled func(int64) bool) []
 
 // between counts the pulses sent after the first Start (or Continue) and before the Stop after it, the first pulse's time against
 // Start's, and the pulses' times.
-func between(sends []mydi.Send, from byte) (count int, startAt int64, times []int64) {
+func between(sends []src.Send, from byte) (count int, startAt int64, times []int64) {
 	started := false
 	for _, s := range sends {
 		switch {
@@ -93,8 +94,8 @@ func spacingRMS(times []int64, interval float64) float64 {
 	return math.Sqrt(sum / float64(len(times)-1))
 }
 
-func remaker(offset time.Duration) *mydi.Remaker {
-	return mydi.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{Offset: offset})
+func remaker(offset time.Duration) *src.Remaker {
+	return src.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{Offset: offset})
 }
 
 func TestTheCountIsKeptFromStartToStopAndTheFirstPulseNeverPrecedesStart(t *testing.T) {

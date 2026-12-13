@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 // A source that changes tempo while it plays: a slow ramp over bars, a knob turned in a beat, a jump, and a tempo that wobbles a few
@@ -40,22 +41,22 @@ var rampCases = []rampCase{
 }
 
 // designs: the pulses sent on for a song, by each way of sending a clock on.
-var designs = map[string]func(song []heard, end int64, r *rand.Rand) []mydi.Send{
+var designs = map[string]func(song []heard, end int64, r *rand.Rand) []src.Send{
 	// each pulse sent on as it came: no estimate, the source's own jitter passed on
-	"relay": func(song []heard, end int64, r *rand.Rand) []mydi.Send {
-		var out []mydi.Send
+	"relay": func(song []heard, end int64, r *rand.Rand) []src.Send {
+		var out []src.Send
 		for _, h := range song {
-			out = append(out, mydi.Send{At: h.at, Message: h.m})
+			out = append(out, src.Send{At: h.at, Message: h.m})
 		}
 		return out
 	},
-	"line, loop guard on": func(song []heard, end int64, r *rand.Rand) []mydi.Send {
+	"line, loop guard on": func(song []heard, end int64, r *rand.Rand) []src.Send {
 		room := &loopback{r: r, echoFrom: math.MaxInt64}
 		return room.run(withEcho(0), song, nil, end)
 	},
-	"line": func(song []heard, end int64, r *rand.Rand) []mydi.Send {
+	"line": func(song []heard, end int64, r *rand.Rand) []src.Send {
 		room := &loopback{r: r, echoFrom: math.MaxInt64}
-		return room.run(mydi.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{}), song, nil, end)
+		return room.run(src.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{}), song, nil, end)
 	},
 }
 

@@ -1,0 +1,19 @@
+name: Ask for a change
+description: A feature, or a change to how something works. Larger changes start here, so the design is agreed before the code.
+title: "[request] "
+labels: ["request"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need, and why
+      description: The use case first, then the change you imagine.
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send
+      options:
+        - label: This request holds no password, token, key, customer data or private address.
+          required: true

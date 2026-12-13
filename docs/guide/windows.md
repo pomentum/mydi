@@ -1,10 +1,10 @@
 # Timing on Windows
 
 Every program's MIDI on Windows 11 goes through Windows MIDI Services, and the system decides when a thread wakes. mydi does what a
-process can ([ADR-0003](../adrs/0003-one-time-thread.md)): one time thread on the performance counter and a high-resolution waitable
+process can ([ADR-0003](../adrs/ADR-0003.md)): one time thread on the performance counter and a high-resolution waitable
 timer, in MMCSS's "Pro Audio" task at critical priority, the process above normal and not throttled, and a writer per port so a held
-write holds only its port ([ADR-0006](../adrs/0006-a-writer-per-port.md), [ADR-0007](../adrs/0007-writes-handed-ahead.md)). What it
-cannot change is the machine's, and these are the rules the measurements gave ([the Windows report](../reports/midi-clock-on-windows.md)):
+write holds only its port ([ADR-0006](../adrs/ADR-0006.md), [ADR-0007](../adrs/ADR-0007.md)). What it
+cannot change is the machine's, and these are the rules the measurements gave ([the Windows report](../research/RES-0002.md)):
 
 - **Plug every MIDI device in before the show and unplug none during it.** While a device comes or goes, Windows MIDI Services holds
   other ports' writes: a device unplugged held the clock's writes up to 215 ms for about 30 s. The hub keeps the count through it

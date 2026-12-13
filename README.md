@@ -18,12 +18,31 @@ mydi plays, clocks and follows MIDI from Go, in pure Go (no cgo):
 
 | System | Ports | Timing | State |
 |---|---|---|---|
-| Windows | WinMM (`Winmm.dll`), input stamped by the system | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/reports/README.md)) |
+| Windows | WinMM (`Winmm.dll`), input stamped by the system | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/research/README.md)) |
 | Linux | ALSA's raw MIDI devices (`/dev/snd/midiC*D*`) | Go's monotonic clock and timers | Its tests run on Linux in CI; built for `amd64` and `arm64` (a Raspberry Pi); not yet measured with a device |
 | Any other | None (`System` lists no port) | Go's | Virtual ports, the follower and the measures work everywhere |
 
-mydi is at `v0`: its API may still change, a breaking change taking a new minor version. It needs Go 1.27.1 or later
-and nothing else: the standard library and `golang.org/x/sys`.
+mydi is at `v1`: every name the package `github.com/pomentum/mydi` exports keeps its meaning for all of `v1`, and a break would
+take `v2` ([ADR-0010](docs/adrs/ADR-0010.md)). What `mydi/src` exports beyond those names is there for the tests, not part
+of the promise. It needs Go 1.27.1 or later and nothing else: the standard library and `golang.org/x/sys`.
+
+### What the timing rests on
+
+Timing depends on the machine, so mydi promises no figure: it promises that every write it could not make on time is counted
+(`Hub.Timing`). What it was measured to do, on one Windows 11 machine with a USB synth, at its defaults
+([notes at a synth](docs/research/RES-0005.md)):
+
+- **Notes**, a note every 250 ms for an hour, timed from the synth's own audio: within 0.4 ms of their time at the 99th percentile on a
+  quiet machine, in two separate hours, and 0.46 ms beside 16 busy goroutines; the worst note in an hour 2.2 to 6.1 ms, none over
+  10 ms, the two worst traced to the driver's call and to a late wake. Beside a DAW playing its demo set for an hour: 0.48 ms, the
+  worst 2.8 ms.
+- **A clock** at 120 BPM through a drum machine, 10 minutes quiet and loaded: no pulse lost, each written within 0.1 ms of its grid at
+  the 99th percentile.
+- **Its cost**: a clock at 120 BPM about 8% of one core and 15 MB; 3% without the landing (`SetLanding(0)`), which trades away the quiet
+  machine's precision.
+
+Not measured: Linux or a Raspberry Pi with a device, a DAW playing a heavy project, another synth, and the hour beside a model and
+busy threads a second time.
 
 ## Install
 
@@ -82,7 +101,7 @@ func main() {
 }
 ```
 
-[Getting started](docs/guides/getting-started.md) goes further: events, owners, the clock, following a device, virtual ports.
+[Getting started](docs/guide/getting-started.md) goes further: events, owners, the clock, following a device, virtual ports.
 
 ## Measure your machine
 
@@ -93,12 +112,12 @@ mydi loopback --out <id> --in <id>    # where the system stamps input, through a
 mydi follow --in <id> --out <id>      # a device's clock followed and sent on
 ```
 
-[The measuring guide](docs/guides/measuring.md) explains each report; [docs/reports](docs/reports/README.md) holds the measurements
+[The measuring guide](docs/guide/measuring.md) explains each report; [docs/research](docs/research/README.md) holds the measurements
 behind the design.
 
 ## Documentation
 
-- [Guides](docs/guides/README.md): how mydi works, getting started, trying it with a synth on Windows, measuring, timing on Windows.
+- [Guides](docs/guide/README.md): how mydi works, getting started, trying it with a synth on Windows, measuring, timing on Windows.
 - [Decisions](docs/adrs/README.md): why the clock, the writers and the follower are built as they are.
 - [Trials](docs/trials/README.md): the uses mydi sets out to cover, and how each is shown.
 - [Developing mydi](DEVELOPMENT.md): layout, commands, tests on Linux and Windows, rules.

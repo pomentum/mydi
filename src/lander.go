@@ -2,6 +2,8 @@ package src
 
 // LanderConfig is ADR-0008 part B's constants: how many of a writer's last Window landed writes may be late before it stands down, and
 // for how many writes it stands down, doubled for a stand-down that comes within Window writes of the last one's end, up to MaxDown.
+//
+//mydi:unforwarded
 type LanderConfig struct {
 	Window, Late, Down, MaxDown int
 }
@@ -9,10 +11,14 @@ type LanderConfig struct {
 // DefaultLander stands down when more than 2 of the last 96 writes (a bar of pulses) landed late, for 192 writes (2 bars), doubling up
 // to 1,536 (16 bars): a try that fails costs at most three late writes, so it tries often, and a machine gone quiet has its landing back
 // within seconds (a stand-down of 8 bars doubling to 64 outlasted 30 quiet seconds after 30 loaded ones, 2026-11-16).
+//
+//mydi:unforwarded
 var DefaultLander = LanderConfig{Window: 96, Late: 2, Down: 192, MaxDown: 1536}
 
 // Lander decides, write by write, whether a port's writer lands its timed writes on their time (ADR-0008): it lands while it does so
 // cleanly, and stands down while it is taken off mid-wait, which costs more than the landing saves.
+//
+//mydi:unforwarded
 type Lander struct {
 	c      LanderConfig
 	window []bool
@@ -26,6 +32,8 @@ type Lander struct {
 }
 
 // NewLander is a lander that lands, its window empty.
+//
+//mydi:unforwarded
 func NewLander(c LanderConfig) *Lander {
 	return &Lander{c: c, window: make([]bool, c.Window), since: -1}
 }

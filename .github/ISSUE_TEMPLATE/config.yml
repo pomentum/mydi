@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/pomentum/mydi/security/advisories/new
+    about: Only the maintainers see it. Never open a public issue for a security problem.

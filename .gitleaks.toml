@@ -1,0 +1,7 @@
+# gitleaks' rules, as its default set. Run it before a push:  gitleaks detect --source . --config .gitleaks.toml
+# Allow a value here only for the history (a public value that earlier commits wrote after a label the rules read as a secret),
+# with a comment saying what it is. Never allow a real secret: rotate it.
+title = "mydi"
+
+[extend]
+useDefault = true

@@ -39,6 +39,8 @@ type suspect struct {
 }
 
 // Send is a message to send to the followed ports, and when.
+//
+//mydi:unforwarded
 type Send struct {
 	At      int64
 	Message []byte
@@ -57,6 +59,8 @@ type RemakeCounts struct {
 }
 
 // Remaker re-makes one source's clock for the ports that follow it.
+//
+//mydi:unforwarded
 type Remaker struct {
 	f      *Follower
 	offset float64 // the target, nanoseconds
@@ -87,6 +91,8 @@ type Remaker struct {
 }
 
 // NewRemaker re-makes the clock of the source this follower follows.
+//
+//mydi:unforwarded
 func NewRemaker(f *Follower, c RemakeConfig) *Remaker {
 	offset := math.Max(-20e6, math.Min(20e6, float64(c.Offset)))
 	r := &Remaker{f: f, offset: offset, dither: c.Dither}

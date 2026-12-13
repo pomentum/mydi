@@ -1,0 +1,13 @@
+version = 1
+
+# Where the licence of every file of this repository is stated: the REUSE specification (reuse.software), on SPDX identifiers. The text
+# of each licence in use is in LICENSES/<id>.txt, and LICENSE at the root is the text of the main one.
+#
+# Read the tables in order: when two match a file, the last one applies. So the default comes first, and a different licence for an
+# area comes after it. `*` matches within a folder, `**` matches across folders. Another licence for an area of mydi's own work needs
+# an ADR first; third-party code keeps its own licence and holder, and a row in THIRD_PARTY_NOTICES.md.
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 Pomentum"
+SPDX-License-Identifier = "Apache-2.0"

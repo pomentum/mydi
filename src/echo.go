@@ -39,6 +39,8 @@ var DefaultEcho = EchoConfig{
 }
 
 // What the echo test says of one input pulse.
+//
+//mydi:unforwarded
 const (
 	EchoNone    = "real"    // not the hub's own: no pulse of the hub's it could echo, or every delay it could echo at refused
 	EchoYes     = "echo"    // the hub's own, at the delay established
@@ -47,6 +49,8 @@ const (
 )
 
 // Echo tells the hub's own clock coming back from a real master.
+//
+//mydi:unforwarded
 type Echo struct {
 	c      EchoConfig
 	wrote  []int64 // what the hub wrote, oldest first
@@ -57,6 +61,8 @@ type Echo struct {
 }
 
 // NewEcho is an echo test with these constants.
+//
+//mydi:unforwarded
 func NewEcho(c EchoConfig) *Echo { return &Echo{c: c} }
 
 // Wrote records a pulse the hub wrote, at the time it wrote it, in its time order among the others: a pulse scheduled ahead (caught up
@@ -267,6 +273,8 @@ func pearson(a, b []float64) (float64, float64) {
 
 // Dither is the fallback signature (part A): a deliberate offset for the hub's i-th written pulse, within ±amplitude, from a fixed
 // pseudo-random sequence, so the hub's own output carries a pattern an echo cannot lose in a millisecond's rounding.
+//
+//mydi:unforwarded
 func Dither(i uint64, amplitude time.Duration) int64 {
 	x := i*0x9E3779B97F4A7C15 + 0x632BE59BD9B4E019
 	x ^= x >> 31

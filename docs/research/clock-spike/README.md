@@ -4,7 +4,7 @@ How close can a Go program with no CGo put a 24 ppqn MIDI clock to its grid on W
 (ADR-0002 part B, ADR-0156 part H)? `main.go` runs the clock at 120 BPM (a pulse every 20.833 ms) with one strategy after another, times
 each pulse with `QueryPerformanceCounter`, and prints a table. It has its own `go.mod` (only `golang.org/x/sys`) and is not part of the
 hub's module. The findings and the design they lead to are in
-[the report](../midi-clock-on-windows.md).
+[the report](../RES-0002.md).
 
 It changes nothing on the machine. Every setting it makes is its own thread's (priority, MMCSS) or its own process's (power throttling,
 `timeBeginPeriod`), and each is undone after the strategy that uses it; a thread whose priority was raised ends with its goroutine. No

@@ -1,0 +1,30 @@
+name: Report a problem
+description: Something does not work, or a doc says something wrong.
+title: "[problem] "
+labels: ["problem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. **Do not paste a password, token, key, customer data or a private address.**
+        Describe what happened with neutral examples (`acme`, `demo`), and a device by its kind ("a drum machine"), not by whose it is.
+        A security problem goes to private reporting instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The steps, the answer or error, and the mydi version or commit.
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where it ran
+      description: The system and its version, the Go version, the kind of device and how it is connected (USB, DIN through an interface), and for timing, the report of `mydi timing`.
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send
+      options:
+        - label: This report holds no password, token, key, customer data or private address.
+          required: true

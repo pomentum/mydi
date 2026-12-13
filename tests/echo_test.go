@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 // An event the echo test sees: a pulse the hub wrote, or one it heard.
@@ -16,7 +17,7 @@ type timed struct {
 }
 
 // judge plays the events in their time order and answers the verdict on each pulse heard, in order.
-func judge(e *mydi.Echo, events []timed) []string {
+func judge(e *src.Echo, events []timed) []string {
 	sort.SliceStable(events, func(i, j int) bool { return events[i].at < events[j].at })
 	var verdicts []string
 	for _, ev := range events {
@@ -43,7 +44,7 @@ func count(verdicts []string, of string) (n int) {
 func ownWrites(r *rand.Rand, n int, irregular float64, dither time.Duration) []int64 {
 	out := make([]int64, n)
 	for k := range out {
-		out[k] = int64(float64(time.Second)+float64(k)*interval(120)+r.NormFloat64()*irregular) + mydi.Dither(uint64(k), dither)
+		out[k] = int64(float64(time.Second)+float64(k)*interval(120)+r.NormFloat64()*irregular) + src.Dither(uint64(k), dither)
 	}
 	return out
 }
@@ -71,22 +72,22 @@ func written(writes []int64) []timed {
 func TestASoftThruEchoOfTheSpursOwnClockIsKnownByItsFingerprint(t *testing.T) {
 	r := rand.New(rand.NewSource(5))
 	writes := ownWrites(r, 200, 0.2e6, 0)
-	e := mydi.NewEcho(mydi.DefaultEcho)
+	e := src.NewEcho(mydi.DefaultEcho)
 	verdicts := judge(e, append(written(writes), echoOf(r, writes, 3*time.Millisecond, 0.02e6, 0)...))
 	// decided within the window, and every pulse after it refused
 	firstEcho := -1
 	for i, v := range verdicts {
-		if v == mydi.EchoYes {
+		if v == src.EchoYes {
 			firstEcho = i
 			break
 		}
 	}
 	delay, ok := e.Delay()
-	if firstEcho < 0 || firstEcho > 2*mydi.DefaultEcho.Window || count(verdicts[firstEcho:], mydi.EchoYes) != len(verdicts)-firstEcho {
+	if firstEcho < 0 || firstEcho > 2*mydi.DefaultEcho.Window || count(verdicts[firstEcho:], src.EchoYes) != len(verdicts)-firstEcho {
 		t.Fatalf("first echo at %d of %d, verdicts %v", firstEcho, len(verdicts), verdicts[:40])
 	}
-	if !ok || delay < 2*time.Millisecond || delay > 4*time.Millisecond || count(verdicts[:firstEcho], mydi.EchoNone) != 0 {
-		t.Fatalf("delay %v, %d taken as real before", delay, count(verdicts[:firstEcho], mydi.EchoNone))
+	if !ok || delay < 2*time.Millisecond || delay > 4*time.Millisecond || count(verdicts[:firstEcho], src.EchoNone) != 0 {
+		t.Fatalf("delay %v, %d taken as real before", delay, count(verdicts[:firstEcho], src.EchoNone))
 	}
 	t.Logf("echo known at pulse %d, delay %v, correlation %.2f", firstEcho+1, delay, e.Correlation())
 }
@@ -100,14 +101,14 @@ func TestARealMasterTheSpurFollowsIsNeverTakenForAnEcho(t *testing.T) {
 		master := float64(time.Second) + float64(k)*interval(120) + r.NormFloat64()*0.5e6
 		events = append(events, timed{at: int64(master)}, timed{at: int64(master + 0.4e6 + r.NormFloat64()*0.2e6), wrote: true})
 	}
-	e := mydi.NewEcho(mydi.DefaultEcho)
+	e := src.NewEcho(mydi.DefaultEcho)
 	verdicts := judge(e, events)
-	if n := count(verdicts, mydi.EchoYes); n != 0 {
+	if n := count(verdicts, src.EchoYes); n != 0 {
 		t.Fatalf("%d of the master's pulses taken for echoes (correlation %.2f)", n, e.Correlation())
 	}
 	// a chance pair at a new delay, with no evidence yet, is held a moment as suspect: rare, and never refused
 	// unknown pulses (no evidence yet) are left to the follower's line, which learns those on it; suspects are held
-	suspect := count(verdicts[2*mydi.DefaultEcho.Window:], mydi.EchoSuspect)
+	suspect := count(verdicts[2*mydi.DefaultEcho.Window:], src.EchoSuspect)
 	if suspect*100 > len(verdicts) {
 		t.Fatalf("suspect after the window: %d of %d", suspect, len(verdicts))
 	}
@@ -129,9 +130,9 @@ func TestAChainLoopedRoundAfterLockIsRefusedPulseByPulse(t *testing.T) {
 			echoes++
 		}
 	}
-	e := mydi.NewEcho(mydi.DefaultEcho)
+	e := src.NewEcho(mydi.DefaultEcho)
 	verdicts := judge(e, events)
-	refused := count(verdicts, mydi.EchoYes)
+	refused := count(verdicts, src.EchoYes)
 	// every echo after the window that decides it, and no master pulse
 	if refused < echoes-2*mydi.DefaultEcho.Window || refused > echoes {
 		t.Fatalf("%d refused of %d echoes", refused, echoes)
@@ -145,12 +146,12 @@ func TestUSBsMillisecondFramesBlurTheFingerprintAndTheDitherRestoresIt(t *testin
 	r := rand.New(rand.NewSource(9))
 	// the natural fingerprint, input rounded to the millisecond: too faint to know
 	writes := ownWrites(r, 300, 0.2e6, 0)
-	plain := mydi.NewEcho(mydi.DefaultEcho)
-	natural := count(judge(plain, append(written(writes), echoOf(r, writes, 3*time.Millisecond, 0.02e6, time.Millisecond)...)), mydi.EchoYes)
+	plain := src.NewEcho(mydi.DefaultEcho)
+	natural := count(judge(plain, append(written(writes), echoOf(r, writes, 3*time.Millisecond, 0.02e6, time.Millisecond)...)), src.EchoYes)
 	// the dither, half a millisecond either way: known through the rounding
 	dithered := ownWrites(r, 300, 0.2e6, 500*time.Microsecond)
-	withDither := mydi.NewEcho(mydi.DefaultEcho)
-	known := count(judge(withDither, append(written(dithered), echoOf(r, dithered, 3*time.Millisecond, 0.02e6, time.Millisecond)...)), mydi.EchoYes)
+	withDither := src.NewEcho(mydi.DefaultEcho)
+	known := count(judge(withDither, append(written(dithered), echoOf(r, dithered, 3*time.Millisecond, 0.02e6, time.Millisecond)...)), src.EchoYes)
 	if known < 300-2*mydi.DefaultEcho.Window {
 		t.Fatalf("with the dither, %d of 300 known (correlation %.2f)", known, withDither.Correlation())
 	}
@@ -168,16 +169,16 @@ func TestTheEchoTestHoldsOverManySeeds(t *testing.T) {
 			master := float64(time.Second) + float64(k)*interval(120) + r.NormFloat64()*0.5e6
 			events = append(events, timed{at: int64(master)}, timed{at: int64(master + 0.4e6 + r.NormFloat64()*0.2e6), wrote: true})
 		}
-		v := judge(mydi.NewEcho(mydi.DefaultEcho), events)
-		refused += count(v, mydi.EchoYes)
-		suspects += count(v[2*mydi.DefaultEcho.Window:], mydi.EchoSuspect)
+		v := judge(src.NewEcho(mydi.DefaultEcho), events)
+		refused += count(v, src.EchoYes)
+		suspects += count(v[2*mydi.DefaultEcho.Window:], src.EchoSuspect)
 		judged += len(v) - 2*mydi.DefaultEcho.Window
 		// a soft-thru echo of the hub's own clock: known within two windows, none taken as real before
 		writes := ownWrites(r, 200, 0.2e6, 0)
-		w := judge(mydi.NewEcho(mydi.DefaultEcho), append(written(writes), echoOf(r, writes, 3*time.Millisecond, 0.02e6, 0)...))
+		w := judge(src.NewEcho(mydi.DefaultEcho), append(written(writes), echoOf(r, writes, 3*time.Millisecond, 0.02e6, 0)...))
 		first := -1
 		for i, x := range w {
-			if x == mydi.EchoYes {
+			if x == src.EchoYes {
 				first = i
 				break
 			}
@@ -185,7 +186,7 @@ func TestTheEchoTestHoldsOverManySeeds(t *testing.T) {
 		switch {
 		case first < 0 || first > 2*mydi.DefaultEcho.Window:
 			missed++
-		case count(w[:first], mydi.EchoNone) > 0:
+		case count(w[:first], src.EchoNone) > 0:
 			leaked++
 		}
 		// a chain closed after lock: its echoes refused, none of the master's
@@ -200,7 +201,7 @@ func TestTheEchoTestHoldsOverManySeeds(t *testing.T) {
 				echoes++
 			}
 		}
-		if n := count(judge(mydi.NewEcho(mydi.DefaultEcho), mixed), mydi.EchoYes); n < echoes-2*mydi.DefaultEcho.Window || n > echoes {
+		if n := count(judge(src.NewEcho(mydi.DefaultEcho), mixed), src.EchoYes); n < echoes-2*mydi.DefaultEcho.Window || n > echoes {
 			chainShort++
 		}
 	}

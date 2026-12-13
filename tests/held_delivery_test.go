@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 func TestADrumMachinesHeldDeliveriesKeepTheCount(t *testing.T) {
@@ -40,7 +41,7 @@ func TestADrumMachinesHeldDeliveriesKeepTheCount(t *testing.T) {
 		}
 		return false
 	}
-	re := mydi.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{})
+	re := src.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{})
 	var sent []int64
 	running := false
 	i := 0
@@ -48,7 +49,7 @@ func TestADrumMachinesHeldDeliveriesKeepTheCount(t *testing.T) {
 		if held(now) {
 			continue
 		}
-		var sends []mydi.Send
+		var sends []src.Send
 		for ; i < len(song) && song[i].at <= now; i++ {
 			sends = append(sends, re.Message(song[i].m, song[i].at)...)
 		}

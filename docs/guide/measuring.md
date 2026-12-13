@@ -24,10 +24,10 @@ the start and the end.
 | `--back <id>` | Where a device sends the clock back (a soft thru, or a synth's clock send): every pulse counted and stamped as the system had it |
 | `--out <file>` | The report written to a file as well |
 | `--service <name>` | Windows: run as the service of that name, measure once and stop, to measure the priority and class a service gets |
-| `--landing <ms>` | The writers' landing (1 ms by default, [ADR-0008](../adrs/0008-a-landing-that-stands-down.md)); 0 turns it off |
-| `--lead` | The time thread's timer aimed early by its own wake-up estimate, for an A/B ([ADR-0003](../adrs/0003-one-time-thread.md) part C) |
+| `--landing <ms>` | The writers' landing (1 ms by default, [ADR-0008](../adrs/ADR-0008.md)); 0 turns it off |
+| `--lead` | The time thread's timer aimed early by its own wake-up estimate, for an A/B ([ADR-0003](../adrs/ADR-0003.md) part C) |
 | `--hold-after <n>`, `--hold-ms <ms>`, `--hold-every <n>` | A pulse's write held on purpose, to see what a device makes of the catch-up or the resync |
-| `--resync-after-ms`, `--resync-pause-ms`, `--hold-drop` | The writer's rule after a hold, changed for the run ([ADR-0006](../adrs/0006-a-writer-per-port.md) part C) |
+| `--resync-after-ms`, `--resync-pause-ms`, `--hold-drop` | The writer's rule after a hold, changed for the run ([ADR-0006](../adrs/ADR-0006.md) part C) |
 | `--hold-flag <file>` | A file written the moment a write is held past 100 ms, to stop a system trace just after one |
 | `--restart-at <s>`, `--restart-pause <s>` | The clock stopped and started again in the same process, to tell a clock's Start from a process's |
 
@@ -43,7 +43,7 @@ mydi loopback --in <id>              # a device's own clock, listened to
 
 Its pulses are read back with the system's stamp and the stamp the hub's callback takes, while the read is held on purpose
 (`--hold-every`, `--hold-ms`). If the system's stamps keep the pulses' spacing however late they are read, the system stamps on arrival
-and a follower can fit on them ([ADR-0004](../adrs/0004-following-a-devices-clock.md) part B); if they bunch with the reads, it stamps
+and a follower can fit on them ([ADR-0004](../adrs/ADR-0004.md) part B); if they bunch with the reads, it stamps
 on delivery. `--write-hold-every`, `--write-hold-ms` and `--catch-up-ms` hold and catch up the writes as a port's writer does; `--json`
 prints every pulse.
 
@@ -58,4 +58,4 @@ tempo, the pulses heard and sent since Start, the phase against the source and a
 where the hub's own clock can come back into `--in`; `--record <file>` writes every clock and transport message heard and written, which
 a test can replay (as `tests/testdata/` does); `--json` prints the final report.
 
-The measurements behind the library's decisions, and how they were made, are in [docs/reports](../reports/README.md).
+The measurements behind the library's decisions, and how they were made, are in [docs/research](../research/README.md).

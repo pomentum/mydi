@@ -1,7 +1,36 @@
 # Changelog
 
-Every release of mydi, newest first. Versions follow [semantic versioning](https://semver.org/); while mydi is at `v0`, a breaking change
-takes a new minor version and says so here.
+Every release of mydi, newest first. Versions follow [semantic versioning](https://semver.org/). From `v1.0.0` every name the root
+package exports is kept, with its meaning, for all of `v1`; a breaking change takes `v2` and its module path
+([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## Unreleased` in the commit that makes it.
+
+## Unreleased
+
+## v1.0.0 (2026-12-13)
+
+The API settles: what the root package `github.com/pomentum/mydi` exports is kept for all of `v1`. Timing is not part of the promise;
+what it was measured to do, and what was not measured, is in the README and [notes at a synth](docs/research/RES-0005.md).
+
+- Breaking: 14 names the tests alone used leave the API ([ADR-0010](docs/adrs/ADR-0010.md) part A): the lander's
+  (`Lander`, `NewLander`, `LanderConfig`, `DefaultLander`), the remaker's (`Remaker`, `NewRemaker`, `Send`) and the echo test's (`Echo`,
+  `NewEcho`, `Dither`, `EchoNone`, `EchoYes`, `EchoSuspect`, `EchoUnknown`). A program uses them through the hub, as before:
+  `SetLanding`, `Hub.Follow` with its `RemakeConfig` and `EchoConfig`, `Hub.FollowFrom`, and the counts in `Hub.Timing` and
+  `Hub.Follows` are unchanged. The v1 promise covers the root's names only, not `mydi/src`.
+- Notes at a synth measured again for an hour, quiet and beside 16 busy goroutines, the clock through a drum machine for 10 minutes,
+  and the cost in CPU and memory ([RES-0005](docs/research/RES-0005.md)). ADR-0009's faster stand-down is deferred: in those hours the
+  writer never stood down, and the late notes came from the driver's call or a late wake.
+- CI checks every push and pull request: the Go job as before, `govulncheck`, a secret scan with `gitleaks`, and each commit's message.
+  A tag `vX.Y.Z` on `main` makes the GitHub release from this file, with `mydi` for Linux (amd64, arm64) and Windows (amd64), their
+  checksums and the coverage report.
+- Not done before `v1.0.0`, and so not promised: Linux and the Raspberry Pi are untested with a device (their tests pass, on virtual
+  ports and recordings); an hour beside a DAW playing a heavy project, with a track of its own to the same synth; the hour beside a
+  model and busy threads a second time; a method in the measuring guide for the delay from a note to its sound.
+- The tests, CI and the release build with Go 1.27.5, which fixes a vulnerability of `encoding/json` in 1.27.1 that `govulncheck`
+  finds reachable (GO-2026-7038); `go.mod` still names 1.27.1 as the least version. A program built with mydi takes its own Go's
+  standard library: build with Go 1.27.5 or later.
+- The repository follows the organisation's template: the decisions are `docs/adrs/ADR-NNNN.md`, the reports `docs/research/RES-NNNN.md`
+  and the guides `docs/guide/`; `CONTRIBUTING.md`, issue forms, a pull request template, `.editorconfig`, `.gitleaks.toml`, and the
+  licence stated per path (`REUSE.toml`, `LICENSES/`).
 
 ## v0.1.0 (2026-11-20)
 

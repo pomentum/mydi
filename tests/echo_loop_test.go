@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 // loopback is the room the hub plays into: each pulse it writes is written a little off its time (the scheduler's own irregularity),
@@ -29,7 +30,7 @@ func (l *loopback) push(h heard) {
 }
 
 // wrote is a pulse the hub wrote: told to the re-maker, and echoed when the loop is closed.
-func (l *loopback) wrote(re *mydi.Remaker, at int64) {
+func (l *loopback) wrote(re *src.Remaker, at int64) {
 	actual := at + int64(l.r.NormFloat64()*0.2e6)
 	re.Wrote(actual)
 	if actual >= l.echoFrom {
@@ -39,11 +40,11 @@ func (l *loopback) wrote(re *mydi.Remaker, at int64) {
 
 // run plays the source and the hub's own clock (its writes, when it clocks the room itself) through the room, asking the re-maker what
 // is due every millisecond, and answers what it sent.
-func (l *loopback) run(re *mydi.Remaker, song []heard, ownClock []int64, end int64) []mydi.Send {
+func (l *loopback) run(re *src.Remaker, song []heard, ownClock []int64, end int64) []src.Send {
 	for _, h := range song {
 		l.push(h)
 	}
-	var out []mydi.Send
+	var out []src.Send
 	own := 0
 	start := int64(math.MaxInt64)
 	if len(l.pending) > 0 {
@@ -56,7 +57,7 @@ func (l *loopback) run(re *mydi.Remaker, song []heard, ownClock []int64, end int
 		for ; own < len(ownClock) && ownClock[own] <= t; own++ {
 			l.wrote(re, ownClock[own])
 		}
-		var sends []mydi.Send
+		var sends []src.Send
 		for len(l.pending) > 0 && l.pending[0].at <= t {
 			h := l.pending[0]
 			l.pending = l.pending[1:]
@@ -73,9 +74,9 @@ func (l *loopback) run(re *mydi.Remaker, song []heard, ownClock []int64, end int
 	return out
 }
 
-func withEcho(dither time.Duration) *mydi.Remaker {
+func withEcho(dither time.Duration) *src.Remaker {
 	c := mydi.DefaultEcho
-	return mydi.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{Echo: &c, Dither: dither})
+	return src.NewRemaker(mydi.NewFollower(mydi.DefaultFollow), mydi.RemakeConfig{Echo: &c, Dither: dither})
 }
 
 func TestTheSpurNeverFollowsItsOwnClockComingBack(t *testing.T) {

@@ -4,10 +4,11 @@ import (
 	"testing"
 
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 // standDown lands writes until the lander stands down, each late as late says; it answers after how many writes it stood down, or -1.
-func standDown(l *mydi.Lander, writes int, late func(i int) bool) int {
+func standDown(l *src.Lander, writes int, late func(i int) bool) int {
 	for i := 0; i < writes; i++ {
 		if l.Down() {
 			return i
@@ -21,7 +22,7 @@ func standDown(l *mydi.Lander, writes int, late func(i int) bool) int {
 }
 
 // standFor counts the writes a stand-down lasts.
-func standFor(l *mydi.Lander) int {
+func standFor(l *src.Lander) int {
 	n := 0
 	for l.Down() {
 		l.Stood()
@@ -32,11 +33,11 @@ func standFor(l *mydi.Lander) int {
 
 func TestALandingStandsDownWhenItLandsLateAndComesBack(t *testing.T) {
 	// ADR-0008 part B on a small window: more than 2 of the last 10 late stands down for 20 writes, doubling to 80
-	c := mydi.LanderConfig{Window: 10, Late: 2, Down: 20, MaxDown: 80}
+	c := src.LanderConfig{Window: 10, Late: 2, Down: 20, MaxDown: 80}
 	never := func(int) bool { return false }
 
 	// clean writes never stand it down, nor two late in every ten, spread out
-	l := mydi.NewLander(c)
+	l := src.NewLander(c)
 	if at := standDown(l, 1000, never); at != -1 {
 		t.Fatalf("clean writes stood it down after %d", at)
 	}
@@ -45,7 +46,7 @@ func TestALandingStandsDownWhenItLandsLateAndComesBack(t *testing.T) {
 	}
 
 	// three late within ten: down for 20 writes, each counted, then landing again with its window empty
-	l = mydi.NewLander(c)
+	l = src.NewLander(c)
 	if at := standDown(l, 100, func(i int) bool { return i >= 50 && i%2 == 0 }); at != 55 {
 		t.Fatalf("stood down after %d writes, not on the third late one", at)
 	}
