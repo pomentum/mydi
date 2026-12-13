@@ -2,12 +2,10 @@
 
 Every release of mydi, newest first. Versions follow [semantic versioning](https://semver.org/). From `v1.0.0` every name the root
 package exports is kept, with its meaning, for all of `v1`; a breaking change takes `v2` and its module path
-([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## Unreleased` in the commit that makes it.
+([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## v1.1.0 (2026-12-13)
 
-## Unreleased
+Additions within `v1`: writes at a time on the hub's timeline, where a followed source is, and Standard MIDI Files read and played.
 
-- On a Linux kernel without ALSA's files in `/proc` (WSL's, for one), a port is named by its card's id, read from `/sys`, and no
-  longer by the card's number, which changes with the order devices are plugged in.
 - `Hub.SendTimed` sends events each at its own time on the hub's timeline (`Timed`, nanoseconds as `Now` reads it), up to 60 s ahead,
   with no rounding; a time already past is played at once and counted in `Timing.PastDue` ([ADR-0011](docs/adrs/ADR-0011.md) part A).
 - `Following.Place` says where a followed source is (`Place`: a song pulse, its time, the pulse interval, whether the tempo is moving),
@@ -20,6 +18,10 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
   answers `ErrNoPort`.
 - Fixed two data races in `v1.0.0`: the time thread read a following's job time while the following wrote it, and a port's output was
   read without the port's lock while its writer closed it after a failed write.
+- On a Linux kernel without ALSA's files in `/proc` (WSL's, for one), a port is named by its card's id, read from `/sys`, and no
+  longer by the card's number, which changes with the order devices are plugged in.
+- Not done before `v1.1.0`: native Linux and the Raspberry Pi are untested with a device (tried in WSL 2,
+  [RES-0006](docs/research/RES-0006.md)), and notes placed with `Following.Place` are not measured at a device.
 
 ## v1.0.0 (2026-12-13)
 
