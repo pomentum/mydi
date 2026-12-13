@@ -6,6 +6,8 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
 
 ## Unreleased
 
+- On a Linux kernel without ALSA's files in `/proc` (WSL's, for one), a port is named by its card's id, read from `/sys`, and no
+  longer by the card's number, which changes with the order devices are plugged in.
 - `Hub.SendTimed` sends events each at its own time on the hub's timeline (`Timed`, nanoseconds as `Now` reads it), up to 60 s ahead,
   with no rounding; a time already past is played at once and counted in `Timing.PastDue` ([ADR-0011](docs/adrs/ADR-0011.md) part A).
 - `Following.Place` says where a followed source is (`Place`: a song pulse, its time, the pulse interval, whether the tempo is moving),

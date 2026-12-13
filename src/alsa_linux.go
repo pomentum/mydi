@@ -36,9 +36,9 @@ func (System) ports() ([]alsaPort, error) {
 			continue
 		}
 		card, device := match[1], match[2]
-		id, _ := os.ReadFile(filepath.Join("/proc/asound", "card"+card, "id"))
-		name := fmt.Sprintf("%s %s", strings.TrimSpace(string(id)), device)
-		if strings.TrimSpace(string(id)) == "" {
+		id := CardID(card)
+		name := fmt.Sprintf("%s %s", id, device)
+		if id == "" {
 			name = fmt.Sprintf("hw:%s,%s", card, device)
 		}
 		ports = append(ports, alsaPort{PortInfo: PortInfo{ID: IDOf(name), Name: name, In: true, Out: true}, path: filepath.Join("/dev/snd", entry.Name())})
@@ -125,8 +125,12 @@ func (s System) OpenIn(id string, deliver func([]byte)) (Input, error) {
 	return &alsaIn{file: file}, nil
 }
 
-// CardID is an ALSA card's id by its number (/proc/asound/card<n>/id), which names its ports; empty when it has none.
+// CardID is an ALSA card's id by its number (/proc/asound/card<n>/id, or /sys/class/sound/card<n>/id on a kernel built without
+// ALSA's files in /proc), which names its ports; empty when it has none.
 func CardID(card string) string {
-	id, _ := os.ReadFile(filepath.Join("/proc/asound", "card"+card, "id"))
+	id, err := os.ReadFile(filepath.Join("/proc/asound", "card"+card, "id"))
+	if err != nil {
+		id, _ = os.ReadFile(filepath.Join("/sys/class/sound", "card"+card, "id"))
+	}
 	return strings.TrimSpace(string(id))
 }

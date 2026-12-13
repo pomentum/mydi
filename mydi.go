@@ -254,7 +254,8 @@ func AnalyseLoopback(pulses []LoopbackPulse, interval time.Duration) LoopbackRep
 	return src.AnalyseLoopback(pulses, interval)
 }
 
-// CardID is an ALSA card's id by its number (/proc/asound/card<n>/id), which names its ports; empty when it has none.
+// CardID is an ALSA card's id by its number (/proc/asound/card<n>/id, or /sys/class/sound/card<n>/id on a kernel built without
+// ALSA's files in /proc), which names its ports; empty when it has none.
 func CardID(card string) string { return src.CardID(card) }
 
 // Decode reads one whole message as an event; ok is false for a message a listener is not given (clock, active sensing, the rest of

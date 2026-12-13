@@ -22,6 +22,6 @@ the reporter unless they ask otherwise.
 ## Scope
 
 mydi opens the machine's MIDI ports and plays what a program sends it. It opens no network connection, and reads no files but the
-system's MIDI devices (on Linux `/dev/snd` and the names in `/proc/asound`) and the folder of virtual ports a program names. A program that passes untrusted MIDI or JSON from elsewhere to mydi is in scope: a message that crashes the
+system's MIDI devices (on Linux `/dev/snd` and the names in `/proc/asound` or `/sys/class/sound`) and the folder of virtual ports a program names. A program that passes untrusted MIDI or JSON from elsewhere to mydi is in scope: a message that crashes the
 hub, holds a port or a thread, or reaches past the folder of a virtual port is a vulnerability. What a program does with the ports it
 allows, or with what it hears, is that program's.
