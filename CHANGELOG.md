@@ -4,14 +4,13 @@ Every release of mydi, newest first. Versions follow [semantic versioning](https
 package exports is kept, with its meaning, for all of `v1`; a breaking change takes `v2` and its module path
 ([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## Unreleased` in the commit that makes it.
 
-## Unreleased
+## v1.2.0 (2026-12-13)
+
+System exclusive on Windows, and a fix for what its absence broke.
 
 - System exclusive is sent and heard on Windows, as messages of up to 1,024 data bytes ([ADR-0013](docs/adrs/ADR-0013.md)).
-
-## v1.1.1 (2026-12-13)
-
-- On Windows, which does not send system exclusive yet, such a message is now left out on its own: before, it closed the port, stopped
-  its clock and dropped what was queued, so a `.mid` file that begins with a reset, as about half do, lost notes.
+- On Windows, a system exclusive closed the port it was sent to, stopped its clock and dropped what was queued, so a `.mid` file that
+  begins with a reset, as about half do, lost notes. A message a device does not take is now left out on its own.
 - A release no longer attaches the `mydi` command's binaries: install it with `go install github.com/pomentum/mydi/cmd/mydi@latest`.
 
 ## v1.1.0 (2026-12-13)
