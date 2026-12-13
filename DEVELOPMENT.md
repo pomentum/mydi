@@ -64,9 +64,9 @@ merges keep git's own subject).
 
 A tag `vX.Y.Z` pushed on `main`, or a release candidate `vX.Y.Z-rc.N`, runs the release (`.github/workflows/release.yml`). It refuses a
 tag that is not one, a commit not on `main`, a commit whose `go`, `vulnerabilities` or `secrets` did not pass, and a version with no
-dated section in `CHANGELOG.md`; then it makes the GitHub release with that section as its notes, `cmd/mydi` for Linux (amd64, arm64)
-and Windows (amd64), their SHA-256 sums (`SHA256SUMS`) and the coverage report, all built in the pinned image, and waits until the
-module proxy serves the version. A release candidate is a prerelease, its section `## vX.Y.Z-rc.N (date)`; a version is the latest
+dated section in `CHANGELOG.md`; then it runs the tests in the pinned image, makes the GitHub release with that section as its notes
+and the coverage report, and waits until the module proxy serves the version. No binaries are attached: mydi is a library, and `cmd/mydi`
+is installed with `go install`. A release candidate is a prerelease, its section `## vX.Y.Z-rc.N (date)`; a version is the latest
 release.
 
 ### The tests that need Windows

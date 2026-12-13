@@ -44,7 +44,7 @@ mydi loopback --in <id>              # a device's own clock, listened to
 Its pulses are read back with the system's stamp and the stamp the hub's callback takes, while the read is held on purpose
 (`--hold-every`, `--hold-ms`). If the system's stamps keep the pulses' spacing however late they are read, the system stamps on arrival
 and a follower can fit on them ([ADR-0004](../adrs/ADR-0004.md) part B); if they bunch with the reads, it stamps
-on delivery. `--write-hold-every`, `--write-hold-ms` and `--catch-up-ms` hold and catch up the writes as a port's writer does; `--json`
+on delivery. `--pulses` sets how many are sent. `--write-hold-every`, `--write-hold-ms` and `--catch-up-ms` hold and catch up the writes as a port's writer does; `--json`
 prints every pulse.
 
 ## A device's clock: `mydi follow`

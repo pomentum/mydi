@@ -73,7 +73,7 @@ jobs:
           retention-days: 90
           if-no-files-found: ignore
 
-      # the measuring tool for each system a release offers it on, and the Windows test binary (DEVELOPMENT.md, the tests that need Windows)
+      # the measuring tool for each system it runs on, and the Windows test binary (DEVELOPMENT.md, the tests that need Windows)
       - name: Builds
         run: |
           go build -trimpath -o /tmp/mydi ./cmd/mydi
