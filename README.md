@@ -14,11 +14,12 @@ mydi plays, clocks and follows MIDI from Go, in pure Go (no cgo):
 - **A writer per port**, so a driver that holds one call never holds the other ports.
 - **Held notes released** when their owner goes, a port goes away or the hub closes: no stuck notes.
 - **A device's clock followed** and sent on to other ports, every pulse counted from Start to Stop, with its tempo and phase.
+- **Standard MIDI Files** (`.mid`, format 0 and 1) read, and played on a port.
 - **Measures** of a machine's timing and of where its system stamps input, as a library and as the `mydi` command.
 
 | System | Ports | Timing | State |
 |---|---|---|---|
-| Windows | WinMM (`Winmm.dll`), input stamped by the system | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/research/README.md)) |
+| Windows | WinMM (`Winmm.dll`), input stamped by the system; no system exclusive yet | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/research/README.md)) |
 | Linux | ALSA's raw MIDI devices (`/dev/snd/midiC*D*`) | Go's monotonic clock and timers | Its tests run on Linux in CI; built for `amd64` and `arm64` (a Raspberry Pi); tried with a device in WSL 2 ([RES-0006](docs/research/RES-0006.md)), not on native Linux or a Pi |
 | Any other | None (`System` lists no port) | Go's | Virtual ports, the follower and the measures work everywhere |
 

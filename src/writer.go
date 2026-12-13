@@ -1,6 +1,7 @@
 package src
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"runtime"
@@ -382,6 +383,12 @@ func (w *writer) loop() {
 		}
 		// the handoff timed from when the write was to be made: handed, or its due time for one handed ahead
 		if err := w.write(e.msg, max(e.handed, e.due)); err != nil {
+			if errors.Is(err, ErrCannotSend) {
+				// the port is sound and this message alone is not sent: whoever waits is told, and what follows is written
+				settledErr(e.done, err)
+				w.h.log("midi: a message to %s was not sent: %v", w.id, err)
+				continue
+			}
 			w.failed(e, err)
 			return
 		}
@@ -508,6 +515,11 @@ func (w *writer) released(took, now int64) {
 		w.n++
 	}
 }
+
+// ErrCannotSend is a driver refusing a message of a kind it does not send, system exclusive on Windows: the port has not failed.
+//
+//mydi:unforwarded
+var ErrCannotSend = errors.New("system exclusive is not sent on Windows yet")
 
 // failed ends the writer on a driver's error: the port closed, its clock stopped, what waited told it failed; opened again when used.
 func (w *writer) failed(e entry, err error) {

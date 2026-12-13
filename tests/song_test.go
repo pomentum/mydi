@@ -287,6 +287,32 @@ func TestAnEmptySystemExclusiveIsLeftOutOfAPlaying(t *testing.T) {
 	waitFor(t, func() bool { return f.has([]byte{0x80, 60, 0}) })
 }
 
+func TestAMessageTheDriverCannotSendDoesNotFailThePort(t *testing.T) {
+	// a song that begins with a General MIDI reset, on a port that sends no system exclusive, beside its clock
+	song := readSound(t, smf(0, 96, track(ev(0, 0xF0, 5, 0x7E, 0x7F, 0x09, 0x01, 0xF7), ev(1, 0x90, 60, 100), ev(48, 0x80, 60, 0))))
+	f := &fake{shortOnly: true}
+	h := mydi.NewHub(f, only("synth"), nil, nil)
+	defer h.Close()
+	if err := h.Clock("synth", 240, true); err != nil {
+		t.Fatal(err)
+	}
+	opened := f.opens()
+	if err := h.Send("a", "synth", []mydi.Event{{Type: "sysex", Data: []int{1}}}); err == nil || errors.Is(err, mydi.ErrNoPort) {
+		t.Fatalf("Send: %v", err)
+	}
+	playing, err := h.PlaySong("song", "synth", song, mydi.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-playing.Done()
+	waitFor(t, func() bool { return f.has([]byte{0x80, 60, 0}) })
+	before := h.Timing().Pulses
+	waitFor(t, func() bool { return h.Timing().Pulses > before+24 })
+	if !f.has([]byte{0x90, 60, 100}) || playing.Err() != nil || f.opens() != opened {
+		t.Fatalf("% X, %v, opened %d times more", f.messages(), playing.Err(), f.opens()-opened)
+	}
+}
+
 func TestAPlayingLetsGoThePedalsAndTheBendItSet(t *testing.T) {
 	// sustain on channel 1, sostenuto on 2, a bend on 3; their ends twenty seconds on, or never
 	down := [][]byte{ev(0, 0xB0, 64, 127), ev(0, 0xB1, 66, 127), ev(0, 0xE2, 0, 0x60), ev(0, 0x90, 60, 100), ev(1, 0x80, 60, 0)}

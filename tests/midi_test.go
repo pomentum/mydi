@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 	"os"
 	"strconv"
 	"sync"
@@ -90,6 +91,7 @@ type fake struct {
 	// missing are ports unplugged now; openedIn and stampedIn the ports opened for input, each time, plainly and with stamps
 	missing   map[string]bool
 	outOpens  int
+	shortOnly bool // system exclusive is refused, as Windows refuses it
 	openedIn  []string
 	stampedIn []string
 }
@@ -149,6 +151,9 @@ func (f *fake) Write(m []byte) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.attempts++
+	if f.shortOnly && m[0] == 0xF0 {
+		return src.ErrCannotSend
+	}
 	if f.fail {
 		return errors.New("unplugged")
 	}

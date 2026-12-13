@@ -38,6 +38,9 @@ Types: `noteOn`, `noteOff`, `polyPressure`, `cc`, `program`, `channelPressure`, 
 Channels are 1 to 16. `at` plays the event that many milliseconds after the send; without it, at once. `mydi.Encode` and
 `mydi.Decode` turn an event into its bytes and back; `mydi.Parser` reads a byte stream with running status.
 
+On Windows system exclusive is not sent or heard yet: `Send` answers with an error, and a timed one, or a song's, is left out and
+logged.
+
 ## Owners and held notes
 
 `hub.Send(owner, port, events)` sends as an owner, any string: a client, a song, a track. The hub remembers the notes each owner holds and
@@ -68,13 +71,14 @@ counted in `hub.Timing().PastDue`. `SendTimed` returns without waiting for any w
 data, err := os.ReadFile("bass.mid")
 song, err := mydi.ReadSong(data)
 playing, err := hub.PlaySong("bass", "synth", song, mydi.Now()+int64(100*time.Millisecond))
-// playing.Stop() ends it and its notes; <-playing.Done() waits for its end
+// playing.Stop() ends it; <-playing.Done() waits for its end
 ```
 
 `ReadSong` reads Standard MIDI Files of format 0 and 1: `song.Messages` are every track's messages in time order, each with its time
 through the file's tempos, and `song.Tracks`, `Tempos`, `Meters` and `Length` say the rest. A damaged file gives what can be read and
 says the rest in `song.Problems`; refuse it there if only sound files will do. Give each playing an owner of its own, since stopping it
-releases that owner.
+releases that owner: its notes are ended. When a song ends or is stopped, the sustain and sostenuto pedals it pressed are also let go
+and the pitch it bent is centred, so nothing is left ringing.
 
 To play a song on a followed clock instead of its own tempo, place each message from its tick, as below, and send it with `SendTimed`:
 

@@ -1,7 +1,6 @@
 package src
 
 import (
-	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -121,7 +120,7 @@ type winOut struct {
 
 func (o *winOut) Write(message []byte) error {
 	if len(message) == 0 || len(message) > 3 || message[0] == 0xF0 {
-		return errors.New("system exclusive is not sent on Windows yet")
+		return ErrCannotSend
 	}
 	var packed uint32
 	for i, b := range message {
