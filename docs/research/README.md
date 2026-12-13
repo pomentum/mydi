@@ -19,3 +19,4 @@ service, under load, and for an hour.
 | [MIDI timing and the clock's grid](RES-0001.md) | How the hub keeps its grid, what stalls it, and the plan in order of cost, written before the Windows measures | [0003](../adrs/ADR-0003.md) |
 | [The clock through a drum machine, as a library](RES-0004.md) | mydi on its own, measured with `mydi timing --back` through a drum machine over USB, idle and loaded, and following its clock (2026-11-20) | [0003](../adrs/ADR-0003.md), [0008](../adrs/ADR-0008.md) |
 | [Notes at a synth, beside a heavy program, for an hour](RES-0005.md) | How close to their time notes sound at a USB synth, measured from its audio: quiet, beside a model and busy threads, beside a DAW (2026-12) | [0009](../adrs/ADR-0009.md), [0010](../adrs/ADR-0010.md) |
+| [mydi on Linux with a drum machine, in WSL 2](RES-0006.md) | Whether the Linux side finds, plays, hears and loses and regains a real USB device (2026-12) | [0002](../adrs/ADR-0002.md) |

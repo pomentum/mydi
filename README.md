@@ -19,7 +19,7 @@ mydi plays, clocks and follows MIDI from Go, in pure Go (no cgo):
 | System | Ports | Timing | State |
 |---|---|---|---|
 | Windows | WinMM (`Winmm.dll`), input stamped by the system | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/research/README.md)) |
-| Linux | ALSA's raw MIDI devices (`/dev/snd/midiC*D*`) | Go's monotonic clock and timers | Its tests run on Linux in CI; built for `amd64` and `arm64` (a Raspberry Pi); not yet measured with a device |
+| Linux | ALSA's raw MIDI devices (`/dev/snd/midiC*D*`) | Go's monotonic clock and timers | Its tests run on Linux in CI; built for `amd64` and `arm64` (a Raspberry Pi); tried with a device in WSL 2 ([RES-0006](docs/research/RES-0006.md)), not on native Linux or a Pi |
 | Any other | None (`System` lists no port) | Go's | Virtual ports, the follower and the measures work everywhere |
 
 mydi is at `v1`: every name the package `github.com/pomentum/mydi` exports keeps its meaning for all of `v1`, and a break would
@@ -41,7 +41,7 @@ Timing depends on the machine, so mydi promises no figure: it promises that ever
 - **Its cost**: a clock at 120 BPM about 8% of one core and 15 MB; 3% without the landing (`SetLanding(0)`), which trades away the quiet
   machine's precision.
 
-Not measured: Linux or a Raspberry Pi with a device, a DAW playing a heavy project, another synth, and the hour beside a model and
+Not measured: native Linux or a Raspberry Pi with a device, a DAW playing a heavy project, another synth, and the hour beside a model and
 busy threads a second time.
 
 ## Install
