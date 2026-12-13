@@ -2,7 +2,9 @@
 
 Every release of mydi, newest first. Versions follow [semantic versioning](https://semver.org/). From `v1.0.0` every name the root
 package exports is kept, with its meaning, for all of `v1`; a breaking change takes `v2` and its module path
-([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## v1.1.0 (2026-12-13)
+([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## Unreleased` in the commit that makes it.
+
+## v1.1.0 (2026-12-13)
 
 Additions within `v1`: writes at a time on the hub's timeline, where a followed source is, and Standard MIDI Files read and played.
 
