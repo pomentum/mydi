@@ -101,7 +101,11 @@ func main() {
 }
 ```
 
-[Getting started](docs/guide/getting-started.md) goes further: events, owners, the clock, following a device, virtual ports.
+A program that knows each note's time, from a file or from the beats of a followed clock, sends it with `hub.SendTimed`, and asks
+`Following.Place` where the clock it follows is.
+
+[Getting started](docs/guide/getting-started.md) goes further: events, owners, sending at a time, the clock, following a device,
+virtual ports.
 
 ## Measure your machine
 

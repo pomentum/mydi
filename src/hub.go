@@ -314,6 +314,65 @@ func (h *Hub) Send(owner Owner, id string, events []Event) error {
 	return nil
 }
 
+// Timed is an event to be played at a time on the hub's timeline, in nanoseconds, the time Now gives.
+type Timed struct {
+	At    int64
+	Event Event
+}
+
+// maxAhead is how far ahead a timed event may be: as far as Send's At reaches.
+const maxAhead = 60 * time.Second
+
+// SendTimed checks every event first, as Send does, then queues each to be played at its own time on the hub's timeline, unchanged:
+// nothing is rounded and nothing counted from the call. Events due at the same time are played in the order given. An event's own At
+// must be 0, and no time may be more than 60 s after the call, or nothing is queued. A time already past is played at once, in time
+// order, and counted (Timing.PastDue). It returns once the events are queued, without waiting for any: a write that fails at its time is
+// logged. Release cancels the pending ones and ends the notes held, as for Send (ADR-0011 part A).
+func (h *Hub) SendTimed(owner Owner, id string, events []Timed) error {
+	latest := Now() + int64(maxAhead)
+	messages := make([][]byte, len(events))
+	order := make([]int, len(events))
+	for i, t := range events {
+		if t.Event.At != 0 {
+			return fmt.Errorf("event %d: a timed event's time is At, its event's own at must be 0", i+1)
+		}
+		if t.At > latest {
+			return fmt.Errorf("event %d: at most 60 s ahead", i+1)
+		}
+		message, err := Encode(t.Event)
+		if err != nil {
+			return fmt.Errorf("event %d: %w", i+1, err)
+		}
+		messages[i], order[i] = message, i
+	}
+	o, err := h.output(id)
+	if err != nil {
+		return err
+	}
+	// queued in time order, equal times in the order given, so the ones already past, all due now, keep it too
+	sort.SliceStable(order, func(a, b int) bool { return events[order[a]].At < events[order[b]].At })
+	now := Now()
+	past := 0
+	jobs := make([]*job, 0, len(events))
+	for _, i := range order {
+		at := events[i].At
+		if at < now {
+			at, past = now, past+1
+		}
+		jobs = append(jobs, &job{at: at, id: id, o: o, owner: owner, message: messages[i], index: -1})
+	}
+	if past > 0 {
+		h.sched.pastDue(past)
+	}
+	for _, j := range jobs {
+		o.mu.Lock()
+		o.pending[j] = true
+		o.mu.Unlock()
+		h.sched.add(j)
+	}
+	return nil
+}
+
 // ErrReleased is an event its owner was released before it was played.
 var ErrReleased = errors.New("the event was not played: its owner was released first")
 

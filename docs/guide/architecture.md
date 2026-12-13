@@ -8,7 +8,7 @@ device's clock and sends it on. The decisions behind each part are in [docs/adrs
 
 ```mermaid
 flowchart TB
-  program["Your program<br/>Send, Clock, FollowFrom"]
+  program["Your program<br/>Send, SendTimed, Clock, FollowFrom"]
   subgraph hub["Hub"]
     direction TB
     thread["Time thread<br/>one queue, one timeline"]

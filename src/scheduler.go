@@ -22,6 +22,9 @@ type Timing struct {
 	// grid on.
 	LongestGapMs float64 `json:"longestGapMs"`
 	GridMoves    uint64  `json:"gridMoves"`
+	// PastDue is how many events SendTimed was given with a time already gone, played at once: the sending program's lateness, apart
+	// from the hub's own late writes (ADR-0011 part A).
+	PastDue uint64 `json:"pastDue"`
 	// LeadMs is how early the thread aims its timer now: its estimate of its own wake-up delay.
 	LeadMs float64 `json:"leadMs"`
 	// Priority is what the thread was given: "mmcss+time-critical", "time-critical", "mmcss" or "normal"; empty before it started.
@@ -159,6 +162,13 @@ func (s *scheduler) run() {
 		go s.loop()
 		<-s.ready
 	})
+}
+
+// pastDue counts events that were sent with a time already gone.
+func (s *scheduler) pastDue(n int) {
+	s.mu.Lock()
+	s.timing.PastDue += uint64(n)
+	s.mu.Unlock()
 }
 
 // add queues a timed write from any goroutine, and wakes the thread when it is now the first due.

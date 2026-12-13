@@ -162,6 +162,13 @@ type Owner = src.Owner
 // fall, system exclusive gathered up to its bound and dropped past it.
 type Parser = src.Parser
 
+// Place is where a followed source is (ADR-0011 part B): the song pulse Pulse (24 a quarter note, counted from the song's start, a Song
+// Position's place included) falls at At on the hub's timeline, in nanoseconds, on the follower's line through the source's pulses as
+// the system stamped them coming in; its pulses come every Interval nanoseconds; Moving says the source is changing its tempo faster
+// than the line follows. A program adds its own offsets: how far ahead the source sounds after sending its pulse, and how long its own
+// device takes to sound.
+type Place = src.Place
+
 // PortHeard is one input's clock: its pulses between Start (or Continue) and Stop, and how many of each it heard.
 type PortHeard = src.PortHeard
 
@@ -208,6 +215,9 @@ type StampedDriver = src.StampedDriver
 // System is the machine's MIDI on Linux and the Pi: ALSA's raw MIDI device files, read and written as bytes (ADR-0002 part E). A port
 // is a card's device, named by the card's id: `<card id> <device>`.
 type System = src.System
+
+// Timed is an event to be played at a time on the hub's timeline, in nanoseconds, the time Now gives.
+type Timed = src.Timed
 
 // Timing is how well the time thread kept time (ADR-0003 part D): what the program reports and the timing measure prints.
 type Timing = src.Timing

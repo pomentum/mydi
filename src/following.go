@@ -17,6 +17,8 @@ type Following struct {
 	in string
 
 	mu sync.Mutex
+	// place is the source's place as last published, read without mu (Place)
+	place published
 	// the followed ports and their outputs, under mu, each list replaced whole when a port is added or taken off
 	outs  []string
 	ports []*out
@@ -450,6 +452,7 @@ func (f *Following) heard(m Stamped) {
 		f.aim(Now(), true)
 		events := f.tell.message(m.Message, sends, wasRunning, f.re.sent)
 		events = append(events, f.tell.look(f.re)...)
+		f.publishLocked()
 		f.mu.Unlock()
 		f.tellAll(events)
 	case status == 0xFE:
@@ -504,6 +507,8 @@ func (f *Following) run(j *job) {
 			}
 			f.aim(now, false)
 			events := f.tell.look(f.re)
+			// a source gone quiet is holding or lost by the time alone, with no pulse to publish it
+			f.publishLocked()
 			f.mu.Unlock()
 			for _, s := range late {
 				// Due sends pulses only while the transport runs
@@ -573,6 +578,7 @@ func (f *Following) Stop() {
 		return
 	}
 	f.stopped = true
+	f.publishLocked()
 	f.h.sched.cancel(f.due)
 	running := f.re.Running()
 	input := f.input

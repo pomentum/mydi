@@ -45,6 +45,23 @@ its pending events. `hub.Release(owner)` cancels its pending events and ends its
 channel it used); `hub.Panic(port)` ends every note on a port; `hub.Close` ends everything. Release an owner when it goes away, and no
 note is left stuck.
 
+## Sending at a time
+
+A program that knows each note's time, from a file or a beat, gives it on the hub's timeline: nanoseconds, as `mydi.Now()` reads it.
+
+```go
+start := mydi.Now() + int64(100*time.Millisecond)
+err := hub.SendTimed("song", "synth", []mydi.Timed{
+	{At: start, Event: mydi.Event{Type: "noteOn", Channel: 1, Note: &note, Velocity: &velocity}},
+	{At: start + int64(500*time.Millisecond), Event: mydi.Event{Type: "noteOff", Channel: 1, Note: &note}},
+})
+```
+
+Each event is played at its own time, with no rounding, and events at the same time in the order given. A time may be at most 60 s
+ahead, so a longer part goes in windows, which join without drift since each time is its own. A time already past is played at once and
+counted in `hub.Timing().PastDue`. `SendTimed` returns without waiting for any write; `Release` cancels what is pending, as for `Send`
+([ADR-0011](../adrs/ADR-0011.md)).
+
 ## The clock
 
 ```go
@@ -65,6 +82,25 @@ err := hub.FollowFrom("synth", "drum-machine", mydi.FollowOptions{Meter: "4/4", 
 The port `synth` stops its own clock and sends on the clock that comes into `drum-machine`, every pulse counted from Start to Stop.
 `listen` hears what happens as events of type `clock`: `start`, `stop`, `continue`, `position`, `tempo`, `lost`, `back`, `count`, and
 `bar` or `beat` when asked. Set `LoopGuard` where the hub's own clock can come back into the source (a soft thru, a chain closed round).
+### Playing on the source's beats
+
+`hub.Follow` returns the following, whose `Place` says where the source is, so a program can place notes on beats not heard yet:
+
+```go
+following, err := hub.Follow("drum-machine", []string{"synth"}, mydi.RemakeConfig{}, mydi.DefaultFollow)
+// later, once the source plays
+if place, ok := following.Place(); ok {
+	bar := (place.Pulse/96 + 1) * 96 // the next bar's first pulse: 24 a quarter note, four to the bar
+	err = hub.SendTimed("bass", "synth", []mydi.Timed{{At: place.TimeOf(bar), Event: noteOnEvent}})
+}
+```
+
+The times are of the source's pulses as the system stamped them coming in. A program adds its own offsets: how long its own device takes
+to sound (about 16 ms for the synth measured in [RES-0005](../research/RES-0005.md)), and how far the source's sound is from its pulses.
+`ok` is false while the source is not playing or not locked; `place.Moving` says its tempo is changing faster than the line follows.
+The hub never moves a write already queued: after a change of tempo or a Stop, a program releases or keeps what it sent. A following
+made by `FollowFrom` is not returned, so its place cannot be asked.
+
 `hub.Clock(port, ...)` takes the port back to its own clock; `hub.Follows()` reports each following. The follower itself
 (`mydi.Follower`) is plain code, usable on any pulse times ([ADR-0004](../adrs/ADR-0004.md)).
 

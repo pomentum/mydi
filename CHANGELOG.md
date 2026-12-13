@@ -6,6 +6,10 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
 
 ## Unreleased
 
+- `Hub.SendTimed` sends events each at its own time on the hub's timeline (`Timed`, nanoseconds as `Now` reads it), up to 60 s ahead,
+  with no rounding; a time already past is played at once and counted in `Timing.PastDue` ([ADR-0011](docs/adrs/ADR-0011.md) part A).
+- `Following.Place` says where a followed source is (`Place`: a song pulse, its time, the pulse interval, whether the tempo is moving),
+  and `Place.TimeOf` when any later pulse falls, so a program places notes on the source's beats ahead of them (ADR-0011 part B).
 - Fixed two data races in `v1.0.0`: the time thread read a following's job time while the following wrote it, and a port's output was
   read without the port's lock while its writer closed it after a failed write.
 
