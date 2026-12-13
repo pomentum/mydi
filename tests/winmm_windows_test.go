@@ -8,7 +8,8 @@ import (
 	"github.com/pomentum/mydi/src"
 )
 
-// The machine's own devices: listed, and an output opened and sent All Notes Off on channel 1, which sounds nothing.
+// The machine's own devices listed, and Windows's software synth opened and sent All Notes Off and system exclusive. No other port is
+// opened: a device's may be in use, and a General MIDI reset would change how it is set up.
 func TestWindowsListsItsDevicesAndOpensAnOutput(t *testing.T) {
 	ports, err := mydi.System{}.Ports()
 	if err != nil {
@@ -16,7 +17,7 @@ func TestWindowsListsItsDevicesAndOpensAnOutput(t *testing.T) {
 	}
 	t.Logf("ports: %+v", ports)
 	for _, port := range ports {
-		if !port.Out {
+		if port.ID != "microsoft-gs-wavetable-synth" {
 			continue
 		}
 		out, err := mydi.System{}.OpenOut(port.ID)
@@ -41,5 +42,5 @@ func TestWindowsListsItsDevicesAndOpensAnOutput(t *testing.T) {
 		}
 		return
 	}
-	t.Skip("this machine has no MIDI output")
+	t.Skip("this machine has no software synth")
 }
