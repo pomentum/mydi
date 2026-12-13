@@ -15,3 +15,5 @@ package or a report in [docs/reports](../reports/README.md).
 | [0006](0006-a-writer-per-port.md) | A driver that holds a write holds only its port; what waited released by its kind; a stuck call given up; the process above normal | C, D, F Accepted; A, B, E superseded by 0007 |
 | [0007](0007-writes-handed-ahead.md) | Every port its own writer from the start, each timed write handed about 2 ms ahead | Accepted |
 | [0008](0008-a-landing-that-stands-down.md) | Each writer lands its writes on their time, standing down while it lands late | Accepted |
+| [0009](0009-stand-downs-in-time-and-late-writes-kept.md) | A writer's landing window and stand-downs kept in time, not writes; each port's late writes kept with their times | Proposed |
+| [0010](0010-what-v1-promises.md) | What `v1.0.0` promises (the API, not timing figures) and the list it is tagged after | Proposed |
