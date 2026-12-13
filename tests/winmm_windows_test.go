@@ -1,8 +1,11 @@
 package mydi_test
 
 import (
-	"github.com/pomentum/mydi"
+	"errors"
 	"testing"
+
+	"github.com/pomentum/mydi"
+	"github.com/pomentum/mydi/src"
 )
 
 // The machine's own devices: listed, and an output opened and sent All Notes Off on channel 1, which sounds nothing.
@@ -23,8 +26,15 @@ func TestWindowsListsItsDevicesAndOpensAnOutput(t *testing.T) {
 		if err := out.Write([]byte{0xB0, 123, 0}); err != nil {
 			t.Fatalf("%s: %v", port.ID, err)
 		}
-		if err := out.Write([]byte{0xF0, 0x7E, 0xF7}); err == nil {
-			t.Fatal("a system exclusive was taken on Windows")
+		// a General MIDI reset and the longest one, each given back by the driver before Write returns, and short messages after
+		longest := append(append([]byte{0xF0, 0x7D}, make([]byte, 1023)...), 0xF7)
+		for _, message := range [][]byte{{0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7}, longest, {0xB0, 123, 0}, {0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7}} {
+			if err := out.Write(message); err != nil {
+				t.Fatalf("%s: % X: %v", port.ID, message[:min(len(message), 8)], err)
+			}
+		}
+		if err := out.Write(append(longest, 0xF7)); !errors.Is(err, src.ErrCannotSend) {
+			t.Fatalf("%s: a message past the longest: %v", port.ID, err)
 		}
 		if err := out.Close(); err != nil {
 			t.Fatal(err)

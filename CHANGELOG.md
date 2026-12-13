@@ -4,6 +4,11 @@ Every release of mydi, newest first. Versions follow [semantic versioning](https
 package exports is kept, with its meaning, for all of `v1`; a breaking change takes `v2` and its module path
 ([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## Unreleased` in the commit that makes it.
 
+## Unreleased
+
+- System exclusive is sent and heard on Windows, as messages of up to 1,024 data bytes ([ADR-0013](docs/adrs/ADR-0013.md)). Hearing it
+  has not yet been tried with a device.
+
 ## v1.1.1 (2026-12-13)
 
 - On Windows, which does not send system exclusive yet, such a message is now left out on its own: before, it closed the port, stopped

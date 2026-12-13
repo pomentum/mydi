@@ -91,7 +91,7 @@ type fake struct {
 	// missing are ports unplugged now; openedIn and stampedIn the ports opened for input, each time, plainly and with stamps
 	missing   map[string]bool
 	outOpens  int
-	shortOnly bool // system exclusive is refused, as Windows refuses it
+	shortOnly bool // system exclusive is refused, as by a device that takes none
 	openedIn  []string
 	stampedIn []string
 }

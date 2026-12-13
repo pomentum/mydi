@@ -38,8 +38,8 @@ Types: `noteOn`, `noteOff`, `polyPressure`, `cc`, `program`, `channelPressure`, 
 Channels are 1 to 16. `at` plays the event that many milliseconds after the send; without it, at once. `mydi.Encode` and
 `mydi.Decode` turn an event into its bytes and back; `mydi.Parser` reads a byte stream with running status.
 
-On Windows system exclusive is not sent or heard yet: `Send` answers with an error, and a timed one, or a song's, is left out and
-logged.
+A `sysex` carries the 1 to 1,024 bytes between `F0` and `F7`. A device that takes none refuses it alone: `Send` answers with an error,
+a timed one, or a song's, is left out and logged, and the port stays open.
 
 ## Owners and held notes
 

@@ -516,10 +516,11 @@ func (w *writer) released(took, now int64) {
 	}
 }
 
-// ErrCannotSend is a driver refusing a message of a kind it does not send, system exclusive on Windows: the port has not failed.
+// ErrCannotSend is a driver refusing a message it does not send, such as a system exclusive to a device that takes none: the port has
+// not failed.
 //
 //mydi:unforwarded
-var ErrCannotSend = errors.New("system exclusive is not sent on Windows yet")
+var ErrCannotSend = errors.New("the port's driver does not send this message")
 
 // failed ends the writer on a driver's error: the port closed, its clock stopped, what waited told it failed; opened again when used.
 func (w *writer) failed(e entry, err error) {

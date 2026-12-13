@@ -19,7 +19,7 @@ mydi plays, clocks and follows MIDI from Go, in pure Go (no cgo):
 
 | System | Ports | Timing | State |
 |---|---|---|---|
-| Windows | WinMM (`Winmm.dll`), input stamped by the system; no system exclusive yet | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/research/README.md)) |
+| Windows | WinMM (`Winmm.dll`), input stamped by the system | The performance counter, a high-resolution waitable timer and MMCSS | Measured on Windows 11 ([reports](docs/research/README.md)) |
 | Linux | ALSA's raw MIDI devices (`/dev/snd/midiC*D*`) | Go's monotonic clock and timers | Its tests run on Linux in CI; built for `amd64` and `arm64` (a Raspberry Pi); tried with a device in WSL 2 ([RES-0006](docs/research/RES-0006.md)), not on native Linux or a Pi |
 | Any other | None (`System` lists no port) | Go's | Virtual ports, the follower and the measures work everywhere |
 
