@@ -460,7 +460,7 @@ func (f *Following) heard(m Stamped) {
 			Refused: f.re.counts.Echoes > echoes})
 		f.queue(sends)
 		f.aim(Now(), true)
-		events := f.tell.message(m.Message, sends, wasRunning, f.re.sent)
+		events := f.tell.message(m.Message, sends, wasRunning, f.re.stoppedAt)
 		events = append(events, f.tell.look(f.re)...)
 		f.publishLocked()
 		f.mu.Unlock()

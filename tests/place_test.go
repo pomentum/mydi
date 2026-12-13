@@ -127,6 +127,46 @@ func TestAFollowedSourcesPlaceCountsFromItsSongPosition(t *testing.T) {
 	}
 }
 
+func TestALateStopDoesNotMoveASourcesPlace(t *testing.T) {
+	const bpm = 120
+	times := steady(bpm, 24*6)
+	_, following, play := followed(t)
+	first, second := 24*4, 24*2
+	step := times[1] - times[0]
+	// four beats; Stop half a pulse after the next pulse's place, so one goes out past it; Continue, two beats more
+	stop := times[first] + step/2
+	song := transportTo(times[:first], stop)
+	song = append(song, heard{stop + 2*ms, []byte{0xFB}})
+	restart := times[first+10]
+	for i := range second {
+		song = append(song, heard{restart + times[i], []byte{0xF8}})
+	}
+	after, looked := -1, 0
+	play(song, mydi.Now()+int64(50*time.Millisecond), func(i int) {
+		switch song[i].m[0] {
+		case 0xFB:
+			after = 0
+		case 0xF8:
+			if after < 0 {
+				return
+			}
+			if p, ok := following.Place(); ok {
+				if p.Pulse != int64(first+after) {
+					t.Fatalf("pulse %d after Continue: song pulse %d, not %d", after, p.Pulse, first+after)
+				}
+				looked++
+			}
+			after++
+		}
+	})
+	if added := following.Report().Remaker.Added; added == 0 {
+		t.Fatal("no pulse went out past the Stop: nothing was tried")
+	}
+	if looked < second/2 {
+		t.Fatalf("looked at %d places", looked)
+	}
+}
+
 func TestAFollowedSourcesPlaceSaysItIsMovingAndIsGoneWhenTheSourceIs(t *testing.T) {
 	const fast, slow = 240, 200
 	src := newSource().play(24*3, fast, nil).play(24*3, slow, nil)

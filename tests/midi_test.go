@@ -89,6 +89,7 @@ type fake struct {
 	times    []int64 // when each message written was written
 	// missing are ports unplugged now; openedIn and stampedIn the ports opened for input, each time, plainly and with stamps
 	missing   map[string]bool
+	outOpens  int
 	openedIn  []string
 	stampedIn []string
 }
@@ -108,7 +109,17 @@ func (f *fake) OpenOut(id string) (mydi.Output, error) {
 	if id != "synth" {
 		return nil, mydi.ErrNoPort
 	}
+	f.mu.Lock()
+	f.outOpens++
+	f.mu.Unlock()
 	return f, nil
+}
+
+// opens is how often the port was opened for output.
+func (f *fake) opens() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.outOpens
 }
 func (f *fake) OpenIn(id string, deliver func([]byte)) (mydi.Input, error) {
 	f.mu.Lock()

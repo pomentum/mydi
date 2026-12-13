@@ -71,6 +71,7 @@ type Remaker struct {
 	startedAt int64 // when Start or Continue went out
 	base      int64 // the follower's index of the first pulse after Start, so the source's count is LastIndex - base + 1
 	sent      int64
+	stoppedAt int64 // the source's count at its last Stop
 	lastSent  int64
 	counts    RemakeCounts
 
@@ -216,6 +217,7 @@ func (r *Remaker) Message(message []byte, at int64) []Send {
 	case 0xFC: // Stop: what is still owed first, never closer than a quarter interval, then Stop
 		var out []Send
 		if r.running {
+			r.stoppedAt = r.position()
 			for owed := r.position() - r.sent; owed > 0; owed-- {
 				out = append(out, r.send(at, true))
 			}

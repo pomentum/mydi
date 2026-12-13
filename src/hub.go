@@ -62,6 +62,9 @@ type Hub struct {
 	listen   func(Received)
 	log      func(format string, args ...any)
 	stopped  chan struct{}
+	closing  atomic.Bool
+	// playings are the songs being played, ended first when the hub closes
+	playings map[*Playing]bool
 	sched    *scheduler
 	// handoffs is the writers' handoff histogram; writers every port's writer made, for the timing, which takes no port's lock (ADR-0006)
 	handoffs  [handoffBuckets]atomic.Uint64
@@ -113,7 +116,7 @@ func NewHub(driver Driver, allowed func(id string) bool, listen func(Received), 
 	}
 	h := &Hub{
 		driver: driver, allowed: allowed, listen: listen, log: log,
-		outs: map[string]*out{}, ins: map[string]Input{}, follows: map[string]*Following{}, stopped: make(chan struct{}),
+		outs: map[string]*out{}, ins: map[string]Input{}, follows: map[string]*Following{}, playings: map[*Playing]bool{}, stopped: make(chan struct{}),
 	}
 	h.sched = newScheduler(h)
 	return h
@@ -180,6 +183,13 @@ func (h *Hub) output(id string) (*out, error) {
 		return nil, ErrNotAllowed
 	}
 	h.mu.Lock()
+	select {
+	case <-h.stopped:
+		// a closed hub opens no port again
+		h.mu.Unlock()
+		return nil, ErrNoPort
+	default:
+	}
 	if o, ok := h.outs[id]; ok {
 		// under the port's lock: its writer clears the output there when a write fails
 		o.mu.Lock()
@@ -700,14 +710,58 @@ func (h *Hub) revive(present map[string]bool) {
 	}
 }
 
-// Close stops the time thread and the clocks, releases every held note, and closes every port.
-func (h *Hub) Close() {
-	select {
-	case <-h.stopped:
+// writeNow hands messages to an open port's writer and waits, at most a second, for the last to be written, as release does for notes.
+func (h *Hub) writeNow(id string, owner Owner, messages [][]byte) {
+	h.mu.Lock()
+	o := h.outs[id]
+	h.mu.Unlock()
+	if o == nil || len(messages) == 0 {
 		return
-	default:
-		close(h.stopped)
 	}
+	done := make(chan error, 1)
+	var last error
+	o.mu.Lock()
+	for i, message := range messages {
+		e := entry{msg: message}
+		if i == len(messages)-1 {
+			e.done = done
+		}
+		last = h.handLocked(o, owner, e)
+	}
+	o.mu.Unlock()
+	if last == nil {
+		_ = h.waitWritten(done)
+	}
+}
+
+// Close ends the songs being played and the followings, stops the time thread and the clocks, releases every held note, and closes
+// every port. A closed hub opens no port again.
+func (h *Hub) Close() {
+	if !h.closing.CompareAndSwap(false, true) {
+		return
+	}
+	h.mu.Lock()
+	var playings []*Playing
+	for p := range h.playings {
+		playings = append(playings, p)
+	}
+	var follows []*Following
+	for source, f := range h.follows {
+		follows = append(follows, f)
+		delete(h.follows, source)
+	}
+	h.mu.Unlock()
+	// the songs first, while the ports still take writes
+	for _, p := range playings {
+		p.end(errClosedSong)
+	}
+	for _, f := range follows {
+		f.mu.Lock()
+		f.stopped = true
+		f.publishLocked()
+		f.mu.Unlock()
+	}
+	close(h.stopped)
 	h.sched.stop()
 	h.mu.Lock()
 	outs := map[string]*out{}

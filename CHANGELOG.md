@@ -15,6 +15,9 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
   `Hub.Following` gives a source's following, one made by `FollowFrom` included.
 - Standard MIDI Files (`.mid`, format 0 and 1): `ReadSong` reads one into a `Song`, its messages in time order through its tempos, and
   `Hub.PlaySong` plays it on a port, returning a `Playing` to stop it ([ADR-0012](docs/adrs/ADR-0012.md)).
+- A source's Stop that comes late, one pulse sent on past it, no longer moves the song's place a pulse ahead of the source's.
+- `Hub.Close` ends the followings (`Following.Place` answers false), and a closed hub opens no port again: a call that would have
+  answers `ErrNoPort`.
 - Fixed two data races in `v1.0.0`: the time thread read a following's job time while the following wrote it, and a port's output was
   read without the port's lock while its writer closed it after a failed write.
 

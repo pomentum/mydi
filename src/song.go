@@ -48,10 +48,11 @@ func (m SongMessage) Bytes() []byte {
 	return append([]byte(nil), m.short[:m.size]...)
 }
 
-// Event is the message as an event; ok is false for one mydi does not send, a system exclusive of more than 1,024 bytes.
+// Event is the message as an event; ok is false for one mydi does not send, a system exclusive with no data or with more than 1,024
+// bytes of it.
 func (m SongMessage) Event() (e Event, ok bool) {
 	if m.sysex != nil {
-		if len(m.sysex) > maxSysex+2 {
+		if len(m.sysex) < 3 || len(m.sysex) > maxSysex+2 {
 			return Event{}, false
 		}
 		return Decode(m.sysex)
@@ -97,7 +98,7 @@ func ReadSong(data []byte) (*Song, error) {
 	if format > 2 {
 		return nil, fmt.Errorf("%w: format %d", ErrNotSong, format)
 	}
-	r := &songReader{song: &Song{Format: format, Messages: make([]SongMessage, 0, len(data)/3)}, tempo: 500000}
+	r := &songReader{song: &Song{Format: format, Messages: make([]SongMessage, 0, min(len(data)/3, 1<<16))}, tempo: 500000}
 	if err := r.division(binary.BigEndian.Uint16(data[12:])); err != nil {
 		return nil, err
 	}

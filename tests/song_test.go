@@ -268,6 +268,55 @@ func TestStoppingASongEndsItsNotesAndPlaysNoMore(t *testing.T) {
 	}
 }
 
+func TestAnEmptySystemExclusiveIsLeftOutOfAPlaying(t *testing.T) {
+	song := readSound(t, smf(0, 96, track(ev(0, 0x90, 60, 100), ev(1, 0xF0, 1, 0xF7), ev(1, 0x80, 60, 0))))
+	if _, ok := song.Messages[1].Event(); ok || len(song.Messages[1].Bytes()) != 2 {
+		t.Fatalf("an empty system exclusive: %t, % X", ok, song.Messages[1].Bytes())
+	}
+	f := &fake{}
+	h := mydi.NewHub(f, only("synth"), nil, nil)
+	defer h.Close()
+	playing, err := h.PlaySong("song", "synth", song, mydi.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-playing.Done()
+	if playing.Err() != nil {
+		t.Fatal(playing.Err())
+	}
+	waitFor(t, func() bool { return f.has([]byte{0x80, 60, 0}) })
+}
+
+func TestAPlayingLetsGoThePedalsAndTheBendItSet(t *testing.T) {
+	// sustain on channel 1, sostenuto on 2, a bend on 3; their ends twenty seconds on, or never
+	down := [][]byte{ev(0, 0xB0, 64, 127), ev(0, 0xB1, 66, 127), ev(0, 0xE2, 0, 0x60), ev(0, 0x90, 60, 100), ev(1, 0x80, 60, 0)}
+	up := [][]byte{{0xB0, 64, 0}, {0xB1, 66, 0}, {0xE2, 0, 0x40}}
+	stopped := readSound(t, smf(0, 96, track(append(append([][]byte(nil), down...),
+		ev(3840, 0xB0, 64, 0), ev(0, 0xB1, 66, 0), ev(0, 0xE2, 0, 0x40))...)))
+	neverLetGo := readSound(t, smf(0, 96, track(down...)))
+	for name, song := range map[string]*mydi.Song{"stopped": stopped, "never let go": neverLetGo} {
+		f := &fake{}
+		h := mydi.NewHub(f, only("synth"), nil, nil)
+		playing, err := h.PlaySong("song", "synth", song, mydi.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, func() bool { return f.has([]byte{0x80, 60, 0}) })
+		if name == "stopped" {
+			playing.Stop()
+		}
+		<-playing.Done()
+		for _, m := range up {
+			waitFor(t, func() bool { return f.has(m) })
+		}
+		h.Close()
+		// each let go once, and nothing on a channel the song set nothing on
+		if n := len(f.messages()); n != 8 {
+			t.Fatalf("%s: %d writes: % X", name, n, f.messages())
+		}
+	}
+}
+
 // bigSong is a sound file of about this many messages on four tracks.
 func bigSong(messages int) []byte {
 	var tracks [][]byte
@@ -310,8 +359,12 @@ func FuzzReadSong(f *testing.F) {
 			}
 			last = m.At
 			b := m.Bytes()
-			if _, ok := m.Event(); !ok && len(b) <= 1026 {
+			e, ok := m.Event()
+			if !ok && len(b) != 2 && len(b) <= 1026 {
 				t.Fatalf("a message that is no event: % X", b)
+			}
+			if _, err := mydi.Encode(e); ok && err != nil {
+				t.Fatalf("an event mydi cannot send: % X: %v", b, err)
 			}
 			switch b[0] & 0xF0 {
 			case 0x90:

@@ -80,8 +80,9 @@ func (t *teller) place(index int64) (bar, beat int) {
 	return int(b/t.inBar) + 1, int(b%t.inBar) + 1
 }
 
-// message is the source's transport as it came, and what the re-maker sent for it; called before look.
-func (t *teller) message(message []byte, sends []Send, wasRunning bool, sent int64) []Event {
+// message is the source's transport as it came, and what the re-maker sent for it; called before look. stoppedAt is the source's count
+// at its last Stop: its place moves on by its own pulses, not by those sent, one of which may have gone out past a late Stop.
+func (t *teller) message(message []byte, sends []Send, wasRunning bool, stoppedAt int64) []Event {
 	switch message[0] {
 	case 0xFA:
 		t.song, t.seen = 0, 0
@@ -91,7 +92,7 @@ func (t *teller) message(message []byte, sends []Send, wasRunning bool, sent int
 		return []Event{clockEvent("continue")}
 	case 0xFC:
 		if wasRunning {
-			t.song += sent
+			t.song += stoppedAt
 		}
 		t.seen = 0
 		return []Event{clockEvent("stop")}
