@@ -27,6 +27,7 @@ src/                    the library's code (package src)
   echo.go               the echo test, a loop guard (ADR-0005 part B)
   following.go, tell.go a followed clock on the hub, and what its listeners hear (ADR-0004 part E)
   place.go              where a followed source is, published for a program to read (ADR-0011 part B)
+  song.go, play.go      Standard MIDI Files read (ReadSong), and a song played on a port (PlaySong) (ADR-0012)
   loopback.go, measure.go the measures: where a system stamps input, the clock's own timing
   internal/forwards/    the generator of mydi.go
 tests/                  every test, black-box (package mydi_test); tests/testdata/ holds recorded devices

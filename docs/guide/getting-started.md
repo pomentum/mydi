@@ -62,6 +62,31 @@ ahead, so a longer part goes in windows, which join without drift since each tim
 counted in `hub.Timing().PastDue`. `SendTimed` returns without waiting for any write; `Release` cancels what is pending, as for `Send`
 ([ADR-0011](../adrs/ADR-0011.md)).
 
+## Playing a `.mid` file
+
+```go
+data, err := os.ReadFile("bass.mid")
+song, err := mydi.ReadSong(data)
+playing, err := hub.PlaySong("bass", "synth", song, mydi.Now()+int64(100*time.Millisecond))
+// playing.Stop() ends it and its notes; <-playing.Done() waits for its end
+```
+
+`ReadSong` reads Standard MIDI Files of format 0 and 1: `song.Messages` are every track's messages in time order, each with its time
+through the file's tempos, and `song.Tracks`, `Tempos`, `Meters` and `Length` say the rest. A damaged file gives what can be read and
+says the rest in `song.Problems`; refuse it there if only sound files will do. Give each playing an owner of its own, since stopping it
+releases that owner.
+
+To play a song on a followed clock instead of its own tempo, place each message from its tick, as below, and send it with `SendTimed`:
+
+```go
+pulses := float64(m.Tick) * 24 / float64(song.PPQ) // 0 for a file in SMPTE time, which has no beats
+whole := math.Floor(pulses)
+at := place.TimeOf(barStart+int64(whole)) + int64((pulses-whole)*place.Interval)
+```
+
+`barStart` is the source's song pulse the file's first beat falls on, the next bar's, say ([Playing on the source's beats](#playing-on-the-sources-beats),
+[ADR-0012](../adrs/ADR-0012.md)).
+
 ## The clock
 
 ```go

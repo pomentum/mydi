@@ -74,6 +74,9 @@ var ErrNoPort = src.ErrNoPort
 // ErrNotAllowed is a port this hub may not use.
 var ErrNotAllowed = src.ErrNotAllowed
 
+// ErrNotSong is data that is not a Standard MIDI File mydi reads: no header, no track, or independent sequences (format 2).
+var ErrNotSong = src.ErrNotSong
+
 // ErrReleased is an event its owner was released before it was played.
 var ErrReleased = src.ErrReleased
 
@@ -169,6 +172,9 @@ type Parser = src.Parser
 // device takes to sound.
 type Place = src.Place
 
+// Playing is a song being played on a port (ADR-0012).
+type Playing = src.Playing
+
 // PortHeard is one input's clock: its pulses between Start (or Continue) and Stop, and how many of each it heard.
 type PortHeard = src.PortHeard
 
@@ -195,6 +201,19 @@ type RemakeCounts = src.RemakeCounts
 
 // Settled is a following's phase and spacing from the second beat after Start on.
 type Settled = src.Settled
+
+// Song is a Standard MIDI File (.mid) as read (ADR-0012): the messages of every track in one list in time order, each with its time
+// from the song's start through the file's tempos.
+type Song = src.Song
+
+// SongMessage is one MIDI message of a song: a channel message or a whole system exclusive.
+type SongMessage = src.SongMessage
+
+// SongMeter is a change of time signature, Beats of the note Unit a bar: 6 and 8 for 6/8.
+type SongMeter = src.SongMeter
+
+// SongTempo is a change of tempo, in beats (quarter notes) a minute.
+type SongTempo = src.SongTempo
 
 // Spread is a set of times in milliseconds: its median, 99th percentile and largest.
 type Spread = src.Spread
@@ -289,6 +308,11 @@ func Now() int64 { return src.Now() }
 func PortOfDevice(ports []PortInfo, card string, device string, cardID string, name string) (string, bool) {
 	return src.PortOfDevice(ports, card, device, cardID, name)
 }
+
+// ReadSong reads a Standard MIDI File, format 0 or 1. It reads what it can of a damaged file: a track that goes wrong ends there, the
+// rest is kept and Problems says what happened, so a program that takes only sound files refuses one with any. The error is ErrNotSong,
+// wrapped, when there is nothing to read. data is not kept.
+func ReadSong(data []byte) (*Song, error) { return src.ReadSong(data) }
 
 // ResyncDefaults answers what SetResync last set: how far behind a clock is resynchronised (0: a beat) and the least pause before its
 // Continue.

@@ -11,6 +11,8 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
 - `Following.Place` says where a followed source is (`Place`: a song pulse, its time, the pulse interval, whether the tempo is moving),
   and `Place.TimeOf` when any later pulse falls, so a program places notes on the source's beats ahead of them (ADR-0011 part B).
   `Hub.Following` gives a source's following, one made by `FollowFrom` included.
+- Standard MIDI Files (`.mid`, format 0 and 1): `ReadSong` reads one into a `Song`, its messages in time order through its tempos, and
+  `Hub.PlaySong` plays it on a port, returning a `Playing` to stop it ([ADR-0012](docs/adrs/ADR-0012.md)).
 - Fixed two data races in `v1.0.0`: the time thread read a following's job time while the following wrote it, and a port's output was
   read without the port's lock while its writer closed it after a failed write.
 
