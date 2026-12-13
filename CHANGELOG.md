@@ -4,6 +4,12 @@ Every release of mydi, newest first. Versions follow [semantic versioning](https
 package exports is kept, with its meaning, for all of `v1`; a breaking change takes `v2` and its module path
 ([ADR-0010](docs/adrs/ADR-0010.md)). Add each change under `## Unreleased` in the commit that makes it.
 
+## Unreleased
+
+- On Windows, which does not send system exclusive yet, such a message is now left out on its own: before, it closed the port, stopped
+  its clock and dropped what was queued, so a `.mid` file that begins with a reset, as about half do, lost notes.
+- A release no longer attaches the `mydi` command's binaries: install it with `go install github.com/pomentum/mydi/cmd/mydi@latest`.
+
 ## v1.1.0 (2026-12-13)
 
 Additions within `v1`: writes at a time on the hub's timeline, where a followed source is, and Standard MIDI Files read and played.
