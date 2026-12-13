@@ -83,7 +83,7 @@ and the pitch it bent is centred, so nothing is left ringing.
 To play a song on a followed clock instead of its own tempo, place each message from its tick, as below, and send it with `SendTimed`:
 
 ```go
-pulses := float64(m.Tick) * 24 / float64(song.PPQ) // 0 for a file in SMPTE time, which has no beats
+pulses := float64(m.Tick) * 24 / float64(song.PPQ) // PPQ is 0 for a file in SMPTE time, which has no beats
 whole := math.Floor(pulses)
 at := place.TimeOf(barStart+int64(whole)) + int64((pulses-whole)*place.Interval)
 ```
@@ -111,6 +111,7 @@ err := hub.FollowFrom("synth", "drum-machine", mydi.FollowOptions{Meter: "4/4", 
 The port `synth` stops its own clock and sends on the clock that comes into `drum-machine`, every pulse counted from Start to Stop.
 `listen` hears what happens as events of type `clock`: `start`, `stop`, `continue`, `position`, `tempo`, `lost`, `back`, `count`, and
 `bar` or `beat` when asked. Set `LoopGuard` where the hub's own clock can come back into the source (a soft thru, a chain closed round).
+
 ### Playing on the source's beats
 
 `hub.Follow` returns the following, whose `Place` says where the source is, so a program can place notes on beats not heard yet:

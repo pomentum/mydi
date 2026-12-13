@@ -73,7 +73,7 @@ cd tests
 ..\bin\mydi.test.exe
 ```
 
-They use virtual ports and recordings, never your synth. To measure the clock on the synth's port with the test's own measure:
+They use virtual ports, recordings and Windows's own software synth, never your synth. To measure the clock on the synth's port with the test's own measure:
 
 ```powershell
 $env:MYDI_TIMING = "1"; $env:MYDI_TIMING_PORT = "<synth-out>"

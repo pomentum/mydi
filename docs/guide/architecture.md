@@ -1,8 +1,8 @@
 # How mydi works
 
 mydi has two paths through one `Hub`. What a program sends goes down, through the time thread and a writer per port, to the system's
-MIDI driver. What a device plays in comes back up with the system's own stamps, to the program or into the follower, which re-makes a
-device's clock and sends it on. The decisions behind each part are in [docs/adrs](../adrs/README.md).
+MIDI driver. What a device plays in comes back up: to the program with the time it was read, or, when its clock is followed, into the
+follower with the system's own stamps, which re-makes that clock and sends it on. The decisions behind each part are in [docs/adrs](../adrs/README.md).
 
 ## The parts
 
@@ -14,7 +14,7 @@ flowchart TB
     thread["Time thread<br/>one queue, one timeline"]
     writers["Port writers<br/>one thread per output"]
     follow["Follower and remaker<br/>tempo, phase, count"]
-    listen["Listen<br/>input with system stamps"]
+    listen["Listen<br/>the inputs read"]
   end
   driver["Driver<br/>ALSA, WinMM or virtual ports"]
   devices(["MIDI devices"])
