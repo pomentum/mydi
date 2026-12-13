@@ -6,6 +6,9 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
 
 ## Unreleased
 
+- Fixed two data races in `v1.0.0`: the time thread read a following's job time while the following wrote it, and a port's output was
+  read without the port's lock while its writer closed it after a failed write.
+
 ## v1.0.0 (2026-12-13)
 
 The API settles: what the root package `github.com/pomentum/mydi` exports is kept for all of `v1`. Timing is not part of the promise;

@@ -181,9 +181,15 @@ func (h *Hub) output(id string) (*out, error) {
 		return nil, ErrNotAllowed
 	}
 	h.mu.Lock()
-	if o, ok := h.outs[id]; ok && o.output != nil {
-		h.mu.Unlock()
-		return o, nil
+	if o, ok := h.outs[id]; ok {
+		// under the port's lock: its writer clears the output there when a write fails
+		o.mu.Lock()
+		open := o.output != nil
+		o.mu.Unlock()
+		if open {
+			h.mu.Unlock()
+			return o, nil
+		}
 	}
 	output, err := h.driver.OpenOut(id)
 	if err != nil {

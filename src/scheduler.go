@@ -258,8 +258,10 @@ func (s *scheduler) loop() {
 			continue
 		}
 		heap.Pop(&s.queue)
+		// read before the lock goes: a following writes its due job's time once it has taken the job off under this lock
+		at := next.at
 		s.mu.Unlock()
-		if next.at-ahead == aimed {
+		if at-ahead == aimed {
 			w.learn(w.now() - aimed)
 		}
 		aimed = never
