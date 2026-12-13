@@ -276,21 +276,6 @@ func writeRecording(path string, recording []mydi.Recorded) error {
 	return file.Close()
 }
 
-// ordinal is the suffix of a count read as a place: 1st, 2nd, 3rd, 4th, 11th, 21st.
-func ordinal(n uint64) string {
-	switch {
-	case n%100 >= 11 && n%100 <= 13:
-		return "th"
-	case n%10 == 1:
-		return "st"
-	case n%10 == 2:
-		return "nd"
-	case n%10 == 3:
-		return "rd"
-	}
-	return "th"
-}
-
 // followText is a following's report for a person.
 func followText(r mydi.FollowReport, t mydi.Timing) string {
 	var b strings.Builder

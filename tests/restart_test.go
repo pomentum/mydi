@@ -104,7 +104,7 @@ func TestADrumMachinesRecordedStartsAreEachFollowedFromTheirFirstPulse(t *testin
 	room := &loopback{r: rand.New(rand.NewSource(1)), echoFrom: math.MaxInt64}
 	sends := room.run(re, append([]heard(nil), song...), nil, song[len(song)-1].at+int64(time.Second))
 	// each Start to the next Stop: the device's pulses and the hub's, by place
-	type span struct{ heard, sent []int64 }
+	type span struct{ heard []int64 }
 	spans := func(messages []heard) []span {
 		var out []span
 		running := false

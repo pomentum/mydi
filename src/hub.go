@@ -37,12 +37,11 @@ type out struct {
 	pending map[*job]bool
 }
 
-// clock is a port's running clock: its grid on the timeline, its last pulse, and its one job on the time thread, reused.
+// clock is a port's running clock: its grid on the timeline, and its one job on the time thread, reused.
 type clock struct {
 	mu   sync.Mutex
 	bpm  float64
 	next int64
-	last int64
 	job  *job
 }
 
