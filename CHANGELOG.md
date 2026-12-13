@@ -6,8 +6,7 @@ package exports is kept, with its meaning, for all of `v1`; a breaking change ta
 
 ## Unreleased
 
-- System exclusive is sent and heard on Windows, as messages of up to 1,024 data bytes ([ADR-0013](docs/adrs/ADR-0013.md)). Hearing it
-  has not yet been tried with a device.
+- System exclusive is sent and heard on Windows, as messages of up to 1,024 data bytes ([ADR-0013](docs/adrs/ADR-0013.md)).
 
 ## v1.1.1 (2026-12-13)
 
