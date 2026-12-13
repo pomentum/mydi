@@ -19,4 +19,4 @@ test of the package or a report in [docs/research](../research/README.md).
 | [0010](ADR-0010.md) | What `v1.0.0` promises (the API, not timing figures) and the list it is tagged after; the lander, remaker and echo test out of the API | Accepted |
 | [0011](ADR-0011.md) | Writes sent at a time on the hub's timeline (`SendTimed`); a followed clock's pulses placed on it (`Following.Place`) | Accepted, an addition within `v1` |
 | [0012](ADR-0012.md) | Standard MIDI Files read (`ReadSong`) and played (`Hub.PlaySong`), part of mydi | Accepted, an addition within `v1` |
-| [0013](ADR-0013.md) | System exclusive sent and heard on Windows, through the driver's long messages | Proposed |
+| [0013](ADR-0013.md) | System exclusive sent and heard on Windows, through the driver's long messages | Accepted, an addition within `v1` |
