@@ -250,6 +250,16 @@ func (h *Hub) followingOf(port string) *Following {
 	return nil
 }
 
+// Following is the following of the port whose clock is followed, the source, when the hub follows one there: the way to a following
+// that FollowFrom made, to ask its Place or its Report. Once that following ends, its Place says ok false, and the port's next
+// following is another (ADR-0011 part B).
+func (h *Hub) Following(source string) (*Following, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	f, ok := h.follows[source]
+	return f, ok
+}
+
 // Follows are the hub's followings' reports, by the port each follows, and how many ports each clocks.
 func (h *Hub) Follows() map[string]FollowReport {
 	h.mu.Lock()

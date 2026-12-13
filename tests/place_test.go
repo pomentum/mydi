@@ -227,3 +227,39 @@ func TestAskingForThePlaceWhileTheSourcePlaysAllocatesNothingAndIsWhole(t *testi
 		t.Fatalf("%v allocations a call", n)
 	}
 }
+
+func TestTheFollowingFollowFromMadeGivesItsPlaceUntilItEnds(t *testing.T) {
+	const bpm = 240
+	times := steady(bpm, 24*4)
+	f := &fake{}
+	h := mydi.NewHub(f, only("synth", "daw"), nil, nil)
+	defer h.Close()
+	if _, ok := h.Following("daw"); ok {
+		t.Fatal("a following before any port follows")
+	}
+	if err := h.FollowFrom("synth", "daw", mydi.FollowOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := h.Following("synth"); ok {
+		t.Fatal("a following for the port that follows, not the source")
+	}
+	following, ok := h.Following("daw")
+	if !ok {
+		t.Fatal("no following for the source")
+	}
+	// the source plays on, with no Stop, so the place is there when the port is taken off
+	song := transport(times)
+	f.playInto(song[:len(song)-1], mydi.Now()+int64(50*time.Millisecond))
+	if p, ok := following.Place(); !ok || p.Pulse != int64(len(times)-1) {
+		t.Fatalf("%+v, %t", p, ok)
+	}
+	if !h.Unfollow("synth") {
+		t.Fatal("not unfollowed")
+	}
+	if _, ok := h.Following("daw"); ok {
+		t.Fatal("a following after its last port left")
+	}
+	if p, ok := following.Place(); ok {
+		t.Fatalf("a place from a following that ended: %+v", p)
+	}
+}

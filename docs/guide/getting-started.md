@@ -98,8 +98,8 @@ if place, ok := following.Place(); ok {
 The times are of the source's pulses as the system stamped them coming in. A program adds its own offsets: how long its own device takes
 to sound (about 16 ms for the synth measured in [RES-0005](../research/RES-0005.md)), and how far the source's sound is from its pulses.
 `ok` is false while the source is not playing or not locked; `place.Moving` says its tempo is changing faster than the line follows.
-The hub never moves a write already queued: after a change of tempo or a Stop, a program releases or keeps what it sent. A following
-made by `FollowFrom` is not returned, so its place cannot be asked.
+The hub never moves a write already queued: after a change of tempo or a Stop, a program releases or keeps what it sent. After
+`FollowFrom`, `hub.Following("drum-machine")` gives the source's following.
 
 `hub.Clock(port, ...)` takes the port back to its own clock; `hub.Follows()` reports each following. The follower itself
 (`mydi.Follower`) is plain code, usable on any pulse times ([ADR-0004](../adrs/ADR-0004.md)).
